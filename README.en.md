@@ -22,11 +22,25 @@ Use the normal layout or choose the optional **three-column IDE layout** to view
 
 ## Install
 
+From npm (upstream release):
+
 ```bash
 dsh plugin --profile web add dsh-remote
 ```
 
+From this fork's GitHub repository:
+
+```bash
+dsh plugin --profile web add github:tutils/dsh-remote
+```
+
+A GitHub install is packed from git and never runs the npm publish flow, so this
+repository commits ssh2's pure-JS runtime closure (five directories under
+`node_modules/`) — see [PUBLISH.md](PUBLISH.md#3-publish-to-npm). No native module
+is compiled and pnpm's build-script gate never fires.
+
 After installation or an upgrade, restart DSH Web and refresh the page. Check automatic-update status under Settings → Remote workspaces → Preferences.
+Automatic updates still follow the upstream npm release; turn them off in the plugin preferences if the fork must not be replaced.
 
 ## Start in 3 steps
 

@@ -1,4 +1,19 @@
+# 根目录 node_modules 里**只提交** bundleDependencies 的 JS 运行时闭包（见 PUBLISH.md §3）：
+# `dsh plugin add github:tutils/dsh-remote` 走 git 打包，pnpm 不会为 bundled 依赖跑
+# registry 安装，仓库里没有 node_modules 时 lib/pool.js 的 `import ssh2` 直接
+# ERR_MODULE_NOT_FOUND，宿主半边整体加载失败。所以这 5 个目录必须保持被 git 跟踪。
 node_modules/
+!/node_modules/
+/node_modules/*
+!/node_modules/asn1/
+!/node_modules/bcrypt-pbkdf/
+!/node_modules/safer-buffer/
+!/node_modules/ssh2/
+!/node_modules/tweetnacl/
+# 提交的闭包里不接受原生构建产物（发布包闸门同样拒绝 .node）
+/node_modules/*/build/
+/node_modules/ssh2/lib/protocol/crypto/build/
+*.node
 dist/
 *.log
 .DS_Store

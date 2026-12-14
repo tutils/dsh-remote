@@ -39,6 +39,7 @@ jobs:
         run: |
           for f in lib/*.js lib/*.cjs; do node --check "$f"; done
           node check.mjs
+          node scripts/verify-bundled-deps.mjs
           npm test
           mkdir -p "$RUNNER_TEMP/candidate"
           node scripts/prepare-npm-readme.mjs
@@ -73,6 +74,7 @@ jobs:
         run: |
           for f in lib/*.js; do node --check "$f"; done
           node check.mjs
+          node scripts/verify-bundled-deps.mjs
           npm test
           mkdir -p "$RUNNER_TEMP/candidate"
           node scripts/prepare-npm-readme.mjs

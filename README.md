@@ -20,11 +20,24 @@
 
 ## 安装
 
+从 npm（上游发布）安装：
+
 ```bash
 dsh plugin --profile web add dsh-remote
 ```
 
+从这个 fork 的 GitHub 仓库安装：
+
+```bash
+dsh plugin --profile web add github:tutils/dsh-remote
+```
+
+GitHub 安装走 git 打包，不经过 npm 发布流程，因此本仓库把 ssh2 的 JS 运行时闭包
+（`node_modules/` 下的 5 个目录）直接提交进了 git，详见 [PUBLISH.md](PUBLISH.md#3-publish-to-npm)。
+安装后无需编译原生模块，也不会触发 pnpm 的构建脚本拦截。
+
 安装或升级后，重启 DSH Web 并刷新页面。自动更新状态在设置 → 远程工作区 → 插件偏好中查看。
+fork 的自动更新仍指向上游 npm 发布，不希望被覆盖时请在插件偏好中关闭自动更新。
 
 [1.6.9 更新说明](https://github.com/flymysql/dsh-remote/blob/main/CHANGELOG.md) · 支持 DSH 0.3.0-rc.1，修复 Windows 远端 PowerShell 启动 Git Bash 失败及工作区内反斜杠路径写入被拒的问题。
 

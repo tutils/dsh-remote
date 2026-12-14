@@ -29,6 +29,7 @@ stub kept only for old external links — do not put content in it.
 ```bash
 for f in lib/*.js; do node --check "$f"; done
 node check.mjs
+node scripts/verify-bundled-deps.mjs   # 提交的 ssh2 运行时闭包必须完整且被 git 跟踪
 npm test
 # Proves the PREVIOUS release's updater can install this candidate completely
 # (the #126 half-updated-tree class). Installs npm `latest` into a scratch dir
@@ -51,6 +52,35 @@ bundled 依赖是从本地 `node_modules` 原样打进 tarball 的，所以发�
 npm install --ignore-scripts   # 刷新依赖树但不构建任何原生产物
 npm publish                    # Granular Access Token with Bypass-2FA (npm 2026 policy)
 ```
+
+### GitHub 安装（本 fork 额外要求）
+
+`dsh plugin --profile web add github:tutils/dsh-remote` 走的是 **git 打包**，不是
+上面的 npm 发布流程：pnpm 对 `bundleDependencies` 不会执行 registry 安装，git
+clone 里也不会出现 `node_modules`。所以本仓库把 ssh2 的 JS 运行时闭包**提交进了
+git**，`.gitignore` 只放行这 5 个目录：
+
+```
+node_modules/ssh2  node_modules/asn1  node_modules/bcrypt-pbkdf
+node_modules/tweetnacl  node_modules/safer-buffer
+```
+
+闭包只保留运行时文件：没有 `cpu-features` / `nan` / `buildcheck`（ssh2 只在
+try/catch 里 `require('cpu-features')`，缺了就退到纯 JS 实现），也没有 ssh2 的
+`test/` 与 `examples/`（其中含测试私钥，不该入库），更没有 `.node` 构建产物。
+升级 ssh2 或它的依赖后按下面刷一遍，并提交 node_modules：
+
+```bash
+npm install --ignore-scripts
+node scripts/bundle-runtime-deps.mjs    # 只把运行时文件拷回 node_modules/
+node scripts/verify-bundled-deps.mjs    # 闭包完整性 + 是否被 git 跟踪
+git add node_modules && git commit -m "chore(bundle): refresh ssh2 runtime closure"
+```
+
+`npm install` / `npm ci` 会就地改写这些被跟踪的目录（git 显示为修改或删除），刷完
+要么按上面提交，要么 `git checkout -- node_modules` 复原。`npm publish` 不受影响：
+npm 打 tarball 时仍会带上 bundled 闭包，`files` 字段不作用于 bundled 依赖，发布前
+的 `scripts/verify-release-package.mjs` 继续兜底。
 
 GitHub: tag `vX.Y.Z` and use the CHANGELOG section as the release notes — do not
 retype it. Extract it mechanically so the Release and the CHANGELOG cannot drift:
