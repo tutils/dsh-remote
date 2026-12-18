@@ -85,11 +85,17 @@ npm 打 tarball 时仍会带上 bundled 闭包，`files` 字段不作用于 bund
 ### 自动更新的来源（本 fork）
 
 插件的自更新（`lib/update.js` 的 `fetchLatestVersion` + `applyUpdate(..., { source })`）
-**只读本 fork 的 GitHub**：`https://api.github.com/repos/tutils/dsh-remote/commits/main`
-拿提交号 → `raw.githubusercontent.com/.../<sha>/package.json` 拿版本号 →
-`codeload.github.com/tutils/dsh-remote/tar.gz/<sha>` 下载该提交的归档。npm registry
-完全不参与，因此上游发版不会覆盖 fork（曾发生过一次：上游 2.0.0 把 fork 换掉，
-被移除的侧边栏圆点又回来了）。
+**只读本 fork 的 GitHub**，而且刻意不用 `api.github.com`：匿名 API 每小时每 IP 只有
+60 次（共享出口很容易耗尽，实测已剩 0）。探测只发两个请求：
+
+```
+raw.githubusercontent.com/tutils/dsh-remote/main/package.json   → 版本号
+codeload.github.com/tutils/dsh-remote/tar.gz/refs/heads/main    → 该分支归档
+```
+
+npm registry 与 GitHub API 都不参与，因此上游发版不会覆盖 fork（曾发生过一次：上游
+2.0.0 把 fork 换掉，被移除的侧边栏圆点又回来了）。下载后仍会校验归档内
+`package.json` 的 version 与目标一致，不一致就整单回滚。
 
 **规则：推送后把 `package.json` 的 `version` 加一（同时同步 `lib/client.js` 的
 `CLIENT_VERSION`），自动更新才会生效；版本相同则什么都不会覆盖。** 启动自修复

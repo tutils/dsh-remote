@@ -6,6 +6,10 @@
 // removed sidebar dot came back once. These tests pin the probe, the archive
 // layout (codeload nests everything under <repo>-<sha>/, npm under package/)
 // and every refusal path that protects an existing install.
+//
+// The probe is deliberately API-free: raw.githubusercontent.com serves the
+// branch's package.json and codeload.github.com serves the archive, because the
+// GitHub API's 60-requests-per-IP budget is exhausted by shared NATs.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { gzipSync } from 'node:zlib'
@@ -35,7 +39,7 @@ function tarHeader(name, size) {
   return h
 }
 
-/** A commit archive: `https://codeload.github.com/<repo>/tar.gz/<sha>`. */
+/** A branch archive: `https://codeload.github.com/<repo>/tar.gz/refs/heads/main`. */
 function makeArchive(files, prefix) {
   const chunks = []
   for (const [rel, content] of Object.entries(files)) {
@@ -50,6 +54,7 @@ function makeArchive(files, prefix) {
 
 const SHA = 'b'.repeat(40)
 const PREFIX = 'tutils-dsh-remote-' + SHA + '/'
+const RAW_MANIFEST = 'https://raw.githubusercontent.com/tutils/dsh-remote/main/package.json'
 const NEW_INDEX = '// NEW INDEX\n' + 'x'.repeat(180) + '\n'
 const NEW_FILES = {
   'lib/index.js': NEW_INDEX,
@@ -67,21 +72,17 @@ function makeInstall(version = '0.1.0') {
   return dir
 }
 
-/** A fetch stand-in for the three fork endpoints; records every URL. */
-function makeForkFetch({ version = '0.2.0', sha = SHA, tarball = makeArchive(NEW_FILES, PREFIX), commitStatus, manifestStatus, shaOverride, manifestVersion } = {}) {
+/** A fetch stand-in for the two fork endpoints; records every URL. */
+function makeForkFetch({ tarball = makeArchive(NEW_FILES, PREFIX), manifestStatus, manifestVersion } = {}) {
   const calls = []
   const fetchImpl = async (url) => {
     const u = String(url)
     calls.push(u)
-    if (u === 'https://api.github.com/repos/tutils/dsh-remote/commits/main') {
-      if (commitStatus) return { ok: false, status: commitStatus, json: async () => ({}) }
-      return { ok: true, status: 200, json: async () => ({ sha: shaOverride === undefined ? sha : shaOverride }) }
-    }
-    if (u === 'https://raw.githubusercontent.com/tutils/dsh-remote/' + sha + '/package.json') {
+    if (u === RAW_MANIFEST) {
       if (manifestStatus) return { ok: false, status: manifestStatus }
-      return { ok: true, status: 200, json: async () => ({ version: manifestVersion === undefined ? version : manifestVersion }) }
+      return { ok: true, status: 200, json: async () => ({ version: manifestVersion === undefined ? '0.2.0' : manifestVersion }) }
     }
-    if (/^https:\/\/codeload\.github\.com\/tutils\/dsh-remote\/tar\.gz\//.test(u)) {
+    if (u === forkTarballUrl()) {
       return { ok: true, status: 200, arrayBuffer: async () => tarball }
     }
     return { ok: false, status: 404 }
@@ -91,42 +92,34 @@ function makeForkFetch({ version = '0.2.0', sha = SHA, tarball = makeArchive(NEW
 
 // ── probe ────────────────────────────────────────────────────────────────
 
-test('the probe reads this fork\'s main and never the npm registry', async () => {
+test('the probe reads this fork\'s main and never the npm registry or GitHub API', async () => {
   const { fetchImpl, calls } = makeForkFetch()
   const result = await fetchLatestVersion(100, { fetchImpl })
-  assert.deepEqual(result, { version: '0.2.0', sha: SHA, url: forkTarballUrl(SHA), source: 'github' })
-  assert.equal(forkTarballUrl(SHA), 'https://codeload.github.com/tutils/dsh-remote/tar.gz/' + SHA)
-  assert.deepEqual(calls, [
-    'https://api.github.com/repos/tutils/dsh-remote/commits/main',
-    'https://raw.githubusercontent.com/tutils/dsh-remote/' + SHA + '/package.json',
-  ])
+  assert.deepEqual(result, { version: '0.2.0', url: forkTarballUrl(), source: 'github' })
+  assert.equal(forkTarballUrl(), 'https://codeload.github.com/tutils/dsh-remote/tar.gz/refs/heads/main')
+  assert.deepEqual(calls, [RAW_MANIFEST])
   assert.ok(calls.every((u) => !u.includes('registry.npmjs.org')), 'the registry must never be asked')
+  assert.ok(calls.every((u) => !u.includes('api.github.com')), 'the rate-limited API must not be used')
 })
 
-test('the probe names GitHub rate limiting instead of a vague network error', async () => {
+test('the probe names rate limiting instead of a vague network error', async () => {
   for (const status of [403, 429]) {
-    const { fetchImpl } = makeForkFetch({ commitStatus: status })
+    const { fetchImpl } = makeForkFetch({ manifestStatus: status })
     const r = await fetchLatestVersion(100, { fetchImpl })
     assert.equal(r.reason, 'rate-limited')
     assert.equal(r.status, status)
-    assert.match(r.error, /429|403/)
+    assert.match(r.error, /403|429/)
     assert.equal(r.version, undefined)
   }
 })
 
 test('the probe distinguishes HTTP failures, malformed payloads and network errors', async () => {
-  const http = await fetchLatestVersion(100, { fetchImpl: makeForkFetch({ commitStatus: 503 }).fetchImpl })
+  const http = await fetchLatestVersion(100, { fetchImpl: makeForkFetch({ manifestStatus: 503 }).fetchImpl })
   assert.equal(http.reason, 'http')
   assert.match(http.error, /503/)
 
-  const badSha = await fetchLatestVersion(100, { fetchImpl: makeForkFetch({ shaOverride: 'not-a-sha' }).fetchImpl })
-  assert.equal(badSha.reason, 'malformed')
-
   const noVersion = await fetchLatestVersion(100, { fetchImpl: makeForkFetch({ manifestVersion: 'next' }).fetchImpl })
   assert.equal(noVersion.reason, 'malformed')
-
-  const manifestDown = await fetchLatestVersion(100, { fetchImpl: makeForkFetch({ manifestStatus: 500 }).fetchImpl })
-  assert.equal(manifestDown.reason, 'http')
 
   const offline = await fetchLatestVersion(100, { fetchImpl: async () => { throw new Error('ENOTFOUND') } })
   assert.equal(offline.reason, 'network')
@@ -137,7 +130,7 @@ test('the probe distinguishes HTTP failures, malformed payloads and network erro
 
 // ── apply ────────────────────────────────────────────────────────────────
 
-test('source "fork" resolves the head and installs that commit archive', async () => {
+test('source "fork" probes main and installs that branch archive', async () => {
   const dir = makeInstall()
   try {
     const { fetchImpl, calls } = makeForkFetch()
@@ -146,9 +139,8 @@ test('source "fork" resolves the head and installs that commit archive', async (
     assert.equal(result.to, '0.2.0')
     assert.equal(readFileSync(path.join(dir, 'lib', 'index.js'), 'utf8'), NEW_INDEX)
     assert.equal(JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')).version, '0.2.0')
-    // Probe head, read its manifest, then download that exact commit.
-    assert.equal(calls.length, 3)
-    assert.match(calls[2], /^https:\/\/codeload\.github\.com\/tutils\/dsh-remote\/tar\.gz\/[0-9a-f]{40}$/)
+    // Probe the branch manifest, then download that branch's archive.
+    assert.deepEqual(calls, [RAW_MANIFEST, forkTarballUrl()])
     assert.ok(calls.every((u) => !u.includes('registry.npmjs.org')))
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
@@ -157,9 +149,9 @@ test('an explicit source URL skips the probe entirely', async () => {
   const dir = makeInstall()
   try {
     const { fetchImpl, calls } = makeForkFetch()
-    const result = await applyUpdate('0.2.0', { dir, fetchImpl, source: { url: forkTarballUrl(SHA) } })
+    const result = await applyUpdate('0.2.0', { dir, fetchImpl, source: { url: forkTarballUrl() } })
     assert.equal(result.ok, true)
-    assert.deepEqual(calls, [forkTarballUrl(SHA)])
+    assert.deepEqual(calls, [forkTarballUrl()])
     assert.equal(readFileSync(path.join(dir, 'lib', 'index.js'), 'utf8'), NEW_INDEX)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
@@ -179,8 +171,8 @@ test('a non-HTTPS source is refused before anything is downloaded', async () => 
 test('a probe failure aborts the install untouched', async () => {
   const dir = makeInstall()
   try {
-    const { fetchImpl, calls } = makeForkFetch({ commitStatus: 500 })
-    await assert.rejects(() => applyUpdate('0.2.0', { dir, fetchImpl, source: 'fork' }), /GitHub API 返回 HTTP 500/)
+    const { fetchImpl, calls } = makeForkFetch({ manifestStatus: 500 })
+    await assert.rejects(() => applyUpdate('0.2.0', { dir, fetchImpl, source: 'fork' }), /GitHub 返回 HTTP 500/)
     assert.equal(readFileSync(path.join(dir, 'lib', 'index.js'), 'utf8'), 'OLD INDEX')
     assert.equal(calls.length, 1, 'no archive may be downloaded after a failed probe')
   } finally { rmSync(dir, { recursive: true, force: true }) }
@@ -211,6 +203,22 @@ test('a commit archive that does not nest under a directory still installs', asy
   try {
     const flat = makeArchive(NEW_FILES, '')
     const { fetchImpl } = makeForkFetch({ tarball: flat })
+    await applyUpdate('0.2.0', { dir, fetchImpl, source: 'fork' })
+    assert.equal(readFileSync(path.join(dir, 'lib', 'index.js'), 'utf8'), NEW_INDEX)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('a nested node_modules package.json never becomes the archive root', async () => {
+  // The committed ssh2 closure puts node_modules/*/package.json into the
+  // archive; picking one of those as the root would strip nothing and extract
+  // no files at all (measured against the real codeload archive).
+  const dir = makeInstall()
+  try {
+    const archive = makeArchive({
+      'node_modules/ssh2/package.json': JSON.stringify({ name: 'ssh2', version: '1.17.0' }),
+      ...NEW_FILES,
+    }, PREFIX)
+    const { fetchImpl } = makeForkFetch({ tarball: archive })
     await applyUpdate('0.2.0', { dir, fetchImpl, source: 'fork' })
     assert.equal(readFileSync(path.join(dir, 'lib', 'index.js'), 'utf8'), NEW_INDEX)
   } finally { rmSync(dir, { recursive: true, force: true }) }
