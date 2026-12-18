@@ -30,6 +30,9 @@ test('missing or corrupt storage does not prevent rendering', () => {
     assert.match(load(storage)({ host: 'a' }), /^#[0-9a-f]{6}$/)
   }
 })
-test('all three remote badge surfaces share server colors', () => {
-  assert.equal((source.match(/background: mirrorColor\(m\)/g) || []).length, 3)
+test('both remaining remote badge surfaces share server colors', () => {
+  // Hover card + conversation-header chip. The row's leading dot is gone on
+  // purpose (it read as a second status light on finished sessions), so this
+  // count is a guard against accidentally painting the color somewhere new.
+  assert.equal((source.match(/background: mirrorColor\(m\)/g) || []).length, 2)
 })
