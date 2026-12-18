@@ -1,11 +1,16 @@
 // DSH 插件兼容性闸门。
 //
-// alpha.4 的 evaluatePluginCompatibility() 优先读取 engines.dsh；缺失时才逐
-// 一检查 @deepseek-ai/dsh* peers，并始终使用 includePrerelease:true。普通 npm
-// peer 解析则使用默认 semver 规则，所以范围必须同时通过这两种真实规则。
-// 精确列出已验证的 0.2.3-alpha.4、0.3.0-rc.1、0.3.0-rc.2 和 0.3.0-rc.3，不向尚未验证的后续 alpha/rc/正式版作兼容承诺。
+// evaluatePluginCompatibility() 优先读取 engines.dsh；缺失时才逐一检查
+// @deepseek-ai/dsh* peers，并始终使用 includePrerelease:true。普通 npm peer
+// 解析则使用默认 semver 规则（prerelease 只在同一 major.minor.patch 的比较器
+// 存在时才参与），而且只有缺少 engines.dsh 时 DSH 才会回落到 peers。
 //
-// 跨线开区间用于保留既有 0.1/0.2 用户：0.x caret 会锁住一个 minor 线。
+// 兼容策略（自本版起）：以 0.4.0 为界，只声明一条开区间，覆盖 0.1.0-rc.6 到
+// 0.3.x 的全部版本（含各自的 alpha/rc）。上界必须写 `<0.4.0-0` 而不是
+// `<0.4.0`：前者把 0.4.0 的所有 prerelease（0.4.0-0、0.4.0-alpha.1 ……）也挡在
+// 外面，后者在 includePrerelease 规则下会放进它们。
+//
+// 跨线开区间同时保留既有 0.1/0.2 用户：0.x caret 会锁住一个 minor 线。
 // Cordis 不参与 DSH gate，但仍参与 npm peer 解析；其 alpha 范围与稳定 caret
 // 取并集，避免 npm 为插件和 alpha.4 宿主选出互相冲突的 Cordis 版本。
 import { test } from 'node:test'
@@ -25,6 +30,9 @@ try {
 } catch {
   semver = undefined
 }
+
+/** 兼容窗口的排他上界：0.4.0 的第一枚 prerelease 及其后所有版本都不承诺。 */
+const CAP = '<0.4.0-0'
 
 /** DSH 兼容性检查真正会看的 peer 名字。 */
 function isDshPeer(name) {
@@ -48,30 +56,72 @@ test('every DSH peer uses a cross-line range, never a single-line caret', () => 
   )
 })
 
-test('DSH peers are cross-line ranges with a lower bound and an upper cap', () => {
+test('DSH peers are one continuous interval that stops exactly before 0.4.0', () => {
   for (const [name, range] of dshPeers()) {
-    assert.match(String(range), />=/, `${name} must state a lower bound (${range})`)
-    assert.match(String(range), /</, `${name} must state an upper cap (${range})`)
+    const text = String(range).trim()
+    assert.match(text, />=/, `${name} must state a lower bound (${text})`)
+    assert.ok(text.endsWith('< 0.4.0-0') || text.endsWith('<0.4.0-0'), `${name} must cap at ${CAP} (${text})`)
+    assert.doesNotMatch(text, /\|\|/, `${name} must not enumerate individual versions (${text})`)
   }
 })
 
-test('the declared ranges admit every DSH line we claim to support', () => {
+test('the loader rule admits every DSH version before 0.4.0', () => {
   if (!semver) return
-  // 两条线都必须被容纳：0.1 线（含当前大量存量安装）与 0.2 线（现 npm latest）。
-  //
-  // 下界按**声明本身**的最小值取，而不是拿一个统一数字去套所有 peer：
-  // client 侧的三个 peer 历史下界是 0.1.2-rc.1（不是 0.1.0-rc.6），
-  // 用同一个下界断言会把这条本来就正确的差异误判为失败。
-  const lines = ['0.1.2-rc.1', '0.1.5-rc.2', '0.1.7-rc.2', '0.2.0-rc.1', '0.2.0-rc.2', '0.2.3-alpha.4', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3']
+  // 三条线全部覆盖，不再逐个枚举：0.1 存量安装、0.2 现役、0.3 的 alpha/rc 与
+  // 未知的后续 0.3.x 补丁版本都必须在 DSH 的 includePrerelease 规则下被接受。
+  // 每条 peer 保留自己的历史下界（client 侧为 0.1.2-rc.1），低于下界的版本由
+  // 该 peer 自身负责排除。
+  const versions = [
+    '0.1.0-rc.6', '0.1.2-rc.1', '0.1.5-rc.2', '0.1.7-rc.2',
+    '0.2.0-rc.1', '0.2.0', '0.2.2', '0.2.3-alpha.4', '0.2.3', '0.2.4', '0.2.9',
+    '0.3.0-alpha.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4',
+    '0.3.0', '0.3.1', '0.3.9',
+  ]
   const broken = []
-  for (const rt of lines) {
-    for (const [name, range] of dshPeers()) {
+  for (const [name, range] of dshPeers()) {
+    const floor = semver.minVersion(range, { includePrerelease: true })
+    for (const rt of versions) {
+      if (floor && semver.lt(rt, floor)) continue
       if (!semver.satisfies(rt, range, { includePrerelease: true })) {
         broken.push(`${name}: ${range} does not admit dsh ${rt}`)
       }
     }
   }
   assert.deepEqual(broken, [], `DSH would skip this bundle:\n  ${broken.join('\n  ')}`)
+})
+
+test('npm default rules admit every stable DSH line each peer targets', () => {
+  if (!semver) return
+  // npm 解析 peers 时不含 prerelease，除非该 tuple 自身出现带 prerelease 的
+  // 比较器；一条开区间无法覆盖任意 future 的 0.3.x prerelease。DSH 在声明了
+  // engines.dsh 时不看 peers（加载判据见下面的 loader 测试），所以 npm 规则下
+  // 只要求每条 peer 各自的目标线到 0.4.0 之前的稳定版全部满足。
+  const versions = ['0.1.0', '0.1.2', '0.1.5', '0.1.7', '0.2.0', '0.2.3', '0.2.9', '0.3.0', '0.3.9']
+  const broken = []
+  for (const [name, range] of dshPeers()) {
+    const floor = semver.minVersion(range, { includePrerelease: true })
+    for (const rt of versions) {
+      if (floor && semver.lt(rt, floor)) continue // 0.1.0 / 0.1.1 predate the client-side peers
+      if (!semver.satisfies(rt, range)) broken.push(`${name}: ${range} does not admit dsh ${rt}`)
+    }
+  }
+  assert.deepEqual(broken, [], `npm peer resolution would reject:\n  ${broken.join('\n  ')}`)
+})
+
+test('0.4.0 and everything after it is rejected under both rules', () => {
+  if (!semver) return
+  const versions = ['0.4.0-0', '0.4.0-alpha.1', '0.4.0-rc.1', '0.4.0', '0.4.1', '0.5.0', '1.0.0']
+  for (const [name, range] of dshPeers()) {
+    for (const includePrerelease of [false, true]) {
+      for (const rt of versions) {
+        assert.equal(
+          semver.satisfies(rt, range, { includePrerelease }),
+          false,
+          `${name} must not promise ${rt} (${range}, includePrerelease=${includePrerelease})`,
+        )
+      }
+    }
+  }
 })
 
 test('each peer lower bound still admits the exact version it originally targeted', () => {
@@ -88,37 +138,10 @@ test('each peer lower bound still admits the exact version it originally targete
   }
 })
 
-test('the ranges stop before the next unknown line', () => {
-  if (!semver) return
-  // 0.3.0 正式版仍是未知 API 断点，不该盲目承诺；当前仅精确容纳已验证的
-  // 0.3.0-rc.1、0.3.0-rc.2 和 0.3.0-rc.3。用 0.3.0 正式版验证上界有效。
-  const beyond = []
-  for (const [name, range] of dshPeers()) {
-    if (semver.satisfies('0.3.0', range, { includePrerelease: true })) {
-      beyond.push(`${name}: ${range} admits 0.3.0`)
-    }
-  }
-  assert.deepEqual(beyond, [], `ranges must not promise the unverified stable 0.3.0:\n  ${beyond.join('\n  ')}`)
-})
-
-test('npm and the DSH loader admit only the verified prereleases above the legacy range', () => {
-  if (!semver) return
-  for (const [name, range] of dshPeers()) {
-    for (const includePrerelease of [false, true]) {
-      const source = includePrerelease ? 'DSH' : 'npm'
-      for (const version of ['0.2.3-alpha.4', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3']) {
-        assert.ok(semver.satisfies(version, range, { includePrerelease }), `${name} blocks ${version} on ${source}`)
-      }
-      for (const version of ['0.2.3-alpha.5', '0.3.0-rc.4', '0.3.0']) {
-        assert.equal(semver.satisfies(version, range, { includePrerelease }), false, `${name} admits ${version} on ${source}`)
-      }
-    }
-  }
-})
-
 test('the authoritative engines range mirrors the DSH peer boundary', () => {
   assert.equal(pkg.engines?.dsh, pkg.peerDependencies['@deepseek-ai/dsh-tools'])
   assert.equal(pkg.dsh?.engines?.dsh, pkg.engines?.dsh, 'the legacy annotation must not drift')
+  assert.ok(String(pkg.engines?.dsh).trim().endsWith(CAP), `engines.dsh must cap at ${CAP}`)
 })
 
 test('cordis admits both existing hosts and the alpha.4 host under npm rules', () => {
@@ -142,12 +165,14 @@ test('the real DSH app-boot gate accepts this manifest', { skip: !process.env.IT
   const boot = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-app-boot')).href)
   assert.equal(boot.getDshRuntimeVersion(), require('@deepseek-ai/dsh/package.json').version)
   assert.equal(boot.evaluatePluginCompatibility(pkg), undefined)
-  // engines.dsh is authoritative on alpha.4, even if a peer is deliberately
-  // made incompatible for this focused probe of the real host implementation.
+  // engines.dsh is authoritative on 0.2.3-alpha.4 and later, even if a peer is
+  // deliberately made incompatible for this focused probe of the real host.
   const engineOnly = { ...pkg, peerDependencies: { '@deepseek-ai/dsh-tools': '0.1.0' } }
   assert.equal(boot.evaluatePluginCompatibility(engineOnly), undefined)
-  assert.equal(boot.evaluatePluginCompatibility(pkg, {}, '0.3.0-rc.2'), undefined)
-  assert.equal(boot.evaluatePluginCompatibility(pkg, {}, '0.3.0-rc.3'), undefined)
-  assert.ok(boot.evaluatePluginCompatibility(pkg, {}, '0.3.0-rc.4'), 'reject unverified release candidates')
-  assert.ok(boot.evaluatePluginCompatibility(pkg, {}, '0.2.3-alpha.5'), 'the real loader must reject an unverified later alpha')
+  for (const rt of ['0.2.3-alpha.4', '0.3.0-rc.1', '0.3.0-rc.4', '0.3.0', '0.3.9']) {
+    assert.equal(boot.evaluatePluginCompatibility(pkg, {}, rt), undefined, `the real loader must admit ${rt}`)
+  }
+  for (const rt of ['0.4.0-0', '0.4.0-alpha.1', '0.4.0']) {
+    assert.ok(boot.evaluatePluginCompatibility(pkg, {}, rt), `the real loader must reject ${rt}`)
+  }
 })

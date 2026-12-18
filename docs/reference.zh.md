@@ -124,23 +124,23 @@ DSH 0.2.0-rc.2 的 PTC 子调用不保存展示元数据，编辑卡仅显示请
 
 ### DSH 版本兼容性
 
-本插件支持下文列出的 0.1 和 0.2 版本，以及 `0.3.0-rc.1`、`0.3.0-rc.2` 和 `0.3.0-rc.3`。DSH 在加载前检查版本要求。版本不匹配时会跳过整个插件，设置面板和 `rw_*` 工具都不会出现。日志中会出现类似提示。
+本插件支持 **0.4.0 之前的全部 DSH 版本**：自 `0.1.0-rc.6` 起的 0.1／0.2 存量线、`0.2.3-alpha.4`、`0.3.0-rc.1`…`0.3.0-rc.4`，以及后续的 0.3.x 补丁版本。DSH 在加载前检查版本要求。版本不匹配时会跳过整个插件，设置面板和 `rw_*` 工具都不会出现。日志中会出现类似提示。
 
 ```
 dsh: skipping profile bundle "dsh-remote": Error: Plugin dsh-remote@… is incompatible …
 ```
 
-caret 在 `0.x` 上会锁死小版本线（`^0.1.x` 容不下 `0.2.x`，反之亦然），所以自 **0.8.29** 起改为跨线区间。当前旧版本上界为 `<0.2.3-0`，并单独精确支持已验证的 `0.2.3-alpha.4`、`0.3.0-rc.1`、`0.3.0-rc.2` 和 `0.3.0-rc.3`，不向未验证的后续 alpha/rc 作承诺。这些版本的 loader 优先读取顶层 `engines.dsh`，普通 npm peer 解析则使用默认 semver 规则；两者都已覆盖。**低于 0.8.29 请在升级 DSH 前先升级本插件**。
+caret 在 `0.x` 上会锁死小版本线（`^0.1.x` 容不下 `0.2.x`，反之亦然），所以自 **0.8.29** 起改为跨线区间。当前只声明一条区间 `>=0.1.0-rc.6 <0.4.0-0`（`engines.dsh` 与各 `@deepseek-ai/dsh*` peer 一致）：上界写成 `<0.4.0-0` 而不是 `<0.4.0`，是为了把 0.4.0 的所有预发布版本（`0.4.0-0`、`0.4.0-alpha.1` 等）也挡在外面，加载器因此接受 0.1／0.2／0.3 三线及其全部 alpha/rc，直到 0.4.0 之前。加载器优先读取顶层 `engines.dsh` 且按 `includePrerelease` 匹配，普通 npm peer 解析使用默认 semver 规则；稳定版被两者同时覆盖，预发布版由加载器规则覆盖。**低于 0.8.29 请在升级 DSH 前先升级本插件**。
 
 ### 官方 SSH Environment 共存
 
 默认执行仍是现有的 `rw_*` / dsh-remote，不自动迁移工作区。需要官方后端时：
 
-1. 在同一 Web profile 启用官方执行主机的客户端 bundle（0.3.0-rc.1、0.3.0-rc.2 和 0.3.0-rc.3 为 `@deepseek-ai/dsh-client-ui-exec-host`，0.2.3-alpha.4 为 `@deepseek-ai/dsh-client-ui-environment`），让工作区所用 SSH config 的具体 `Host` 别名注册为执行主机。普通本地工作区独立使用官方执行主机不需要本插件。
+1. 在同一 Web profile 启用官方执行主机的客户端 bundle（0.3.0-rc.1 及之后、含 0.3.0-rc.4 为 `@deepseek-ai/dsh-client-ui-exec-host`，0.2.3-alpha.4 为 `@deepseek-ai/dsh-client-ui-environment`），让工作区所用 SSH config 的具体 `Host` 别名注册为执行主机。普通本地工作区独立使用官方执行主机不需要本插件。
 2. 通过**同一个别名**创建 dsh-remote 镜像并在此镜像中打开会话，点击会话头部的「改用官方 SSH」，或调用 `rw_environment(action="official")`。插件先校验别名、官方 handle 与规范化目录，再由 `ctx.toolExecHosts.set()`（旧线回退 `ctx.toolEnvironments`）记录选择。字面量连接、无法匹配的目录及 Windows/其他连接类型继续使用原路径。
 3. 使用内置 `read` / `write` / `edit` / `grep` / `glob` / `bash` 读取、修改、编译和运行。native schema、PTC SDK 与 dispatch 会隐藏旧 `rw_*`，仅保留独立的 `rw_environment` 状态/切换入口，避免经插件 SSH 绕过官方权限。头部会显示当前后端，点击「切回 dsh-remote」可显式恢复。
 
-文件树、编辑器、Git diff 和终端继续使用原工作区绑定；只有 Agent 工具执行环境改变。远端需 POSIX shell、受支持的 Node（`^24.22.3 || >=26.13.1`）及已信任或固定的 host key。受限模式的 Shell 还需要官方支持的沙箱 runner（Linux 通常为 bubblewrap）；缺失时官方会报错，不会回退到插件 SSH。当前已在上述三个宿主版本上验证同一 SSH config 别名的场景。
+文件树、编辑器、Git diff 和终端继续使用原工作区绑定；只有 Agent 工具执行环境改变。远端需 POSIX shell、受支持的 Node（`^24.22.3 || >=26.13.1`）及已信任或固定的 host key。受限模式的 Shell 还需要官方支持的沙箱 runner（Linux 通常为 bubblewrap）；缺失时官方会报错，不会回退到插件 SSH。当前已在 0.2.3-alpha.4、0.3.0-rc.1、0.3.0-rc.2 和 0.3.0-rc.3 上验证同一 SSH config 别名的场景；0.3.0-rc.4 已通过加载闸门，但官方共存路径尚未单独验收。
 
 ### 官方 Desktop 兼容适配（实验性）
 

@@ -19,12 +19,15 @@ test('release package cannot include workspaces, credentials, test fixtures or p
   assert.deepEqual(auditPackagePaths([...files, ...unsafe]).forbidden, unsafe)
 })
 
-test('npm itself accepts the supported prerelease host versions without overriding peers', async () => {
+test('npm itself accepts every stable host version in the supported window', async () => {
   const { readFileSync } = await import('node:fs')
   const { default: semver } = await import('semver')
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  // 单条 `>=<下界> <0.4.0-0` 区间在 npm 的默认规则下不含任意 prerelease（除非
+  // 该 tuple 自己带 prerelease 比较器），所以这里只承诺稳定版；prerelease 宿主
+  // 由 DSH 的加载闸门（engines.dsh + includePrerelease）接纳，见 test/compat.test.js。
   for (const [name, range] of Object.entries(manifest.peerDependencies).filter(([name]) => name.startsWith('@deepseek-ai/dsh-'))) {
-    for (const version of ['0.1.5-rc.2', '0.1.7-rc.2', '0.2.0-rc.2', '0.2.1-rc.5', '0.2.2-rc.1']) assert.ok(semver.satisfies(version, range), `${name} rejects ${version} under normal npm SemVer rules`)
+    for (const version of ['0.1.2', '0.1.5', '0.1.7', '0.2.0', '0.2.1', '0.2.2', '0.2.3', '0.3.0', '0.3.9']) assert.ok(semver.satisfies(version, range), `${name} rejects ${version} under normal npm SemVer rules`)
   }
 })
 

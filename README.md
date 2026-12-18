@@ -119,8 +119,8 @@ GitHub 安装走 git 打包，不经过 npm 发布流程，因此本仓库把 ss
 
 ## 兼容与边界
 
-- 主要面向 **DSH Web 0.2.x**，并精确支持 **0.3.0-rc.1**、**0.3.0-rc.2** 和 **0.3.0-rc.3**。0.2.2 需要 **Node.js ≥24.9**。旧版宿主回退、Desktop/TUI 与 Agent diff 差异见[兼容说明](https://github.com/flymysql/dsh-remote/blob/main/docs/reference.zh.md#dsh-版本兼容性)。
-- 在精确的 **0.2.3-alpha.4**、**0.3.0-rc.1**、**0.3.0-rc.2** 和 **0.3.0-rc.3** 上，同一 SSH config 别名绑定的工作区可显式选择官方 SSH Environment / 执行主机；头部显示当前后端并可切回。默认仍是 dsh-remote，官方沙箱失败不会回退到插件 SSH。前置条件与限制见[共存说明](https://github.com/flymysql/dsh-remote/blob/main/docs/reference.zh.md#官方-ssh-environment-共存)。
+- 支持 **0.4.0 之前的全部 DSH 版本**（自 `0.1.0-rc.6` 起，走 `>=0.1.0-rc.6 <0.4.0-0` 一条区间）：0.1／0.2 存量线、**0.2.3-alpha.4**、**0.3.0-rc.1**…**0.3.0-rc.4** 以及后续 0.3.x 补丁版本；0.4.0 及其预发布版本暂不放行。0.2.2 需要 **Node.js ≥24.9**。旧版宿主回退、Desktop/TUI 与 Agent diff 差异见[兼容说明](https://github.com/flymysql/dsh-remote/blob/main/docs/reference.zh.md#dsh-版本兼容性)。
+- 在提供官方 SSH Environment / 执行主机且 API 匹配的宿主上（已在 **0.2.3-alpha.4** 与 **0.3.0-rc.1**…**0.3.0-rc.3** 验收），同一 SSH config 别名绑定的工作区可显式选择官方后端；头部显示当前后端并可切回。默认仍是 dsh-remote，官方沙箱失败不会回退到插件 SSH。前置条件与限制见[共存说明](https://github.com/flymysql/dsh-remote/blob/main/docs/reference.zh.md#官方-ssh-environment-共存)。
 - 文件栏直接访问远端；镜像按需同步。草稿在当前页面内存，崩溃或强制退出仍可能丢失。
 - 手动工具可按需调用远端已安装的语言服务器及 LLDB 或 GDB。插件不托管扩展。Agent 使用配置的 SSH 身份执行命令，请只配置可信主机。
 
