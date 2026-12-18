@@ -36,7 +36,7 @@ DSH 的 Web 界面刻意只监听 `127.0.0.1`（CLI 为安全拒绝 `--host 0.0.
 
 未保存草稿保存在当前页面内存，离开页面前会提醒；浏览器崩溃或强制退出仍可能丢失。文件栏直接访问远端；镜像通过 `rw_sync` / `rw_push` 按需同步，或显式启用 autoPush。同步完成表示该次操作的结果，不保证之后两端持续相等。
 
-新界面以 DSH Web 0.2.x 为主要验收目标；DSH 0.2.2 要求 Node.js ≥24.9。旧宿主缺少扩展接口时使用现有回退路径。本插件不提供远端语言服务、扩展宿主或调试器托管；Git 面板用于只读检查远端改动。
+新界面以 DSH Web 0.2.x 为主要验收目标；DSH 0.2.2 要求 Node.js ≥24.9。旧宿主缺少扩展接口时使用现有回退路径。手动工具可按需调用远端已安装的语言服务器及 LLDB 或 GDB。插件不托管扩展。Git 面板仅供检查改动，写操作需在工作台确认。
 
 ## 界面预览
 
@@ -52,7 +52,7 @@ DSH 的 Web 界面刻意只监听 `127.0.0.1`（CLI 为安全拒绝 `--host 0.0.
 
 <img src="https://raw.githubusercontent.com/flymysql/dsh-remote/main/docs/shots/workbench-terminal.png" alt="DSH 原生远程终端实际输入与命令输出" width="1000"/>
 
-**主机设置** —— 自动检测连通性与耗时，配置和工作区操作分开：
+**主机设置** —— 按需检测连通性与耗时，配置和工作区操作分开：
 
 <img src="https://raw.githubusercontent.com/flymysql/dsh-remote/main/docs/shots/settings-panel.png" alt="远程主机设置：独立连接检测与耗时，编辑和删除主机，无全局当前主机或目录选择" width="1000"/>
 
@@ -73,6 +73,7 @@ Agent diff 兼容性：DSH 0.2.0-rc.2 的 PTC 宿主不持久化 `presentationMe
 - **多 checkout 与提交图（#353）**：Git 页签可切换主仓库、其全部 worktree，以及工作区子目录里的独立克隆；每个 checkout 的工作区/暂存 diff 和提交图都随选择更新，按 common-dir 识别共享对象库。提交图按 parents 计算 lane 并绘制合并边，不依赖镜像中的 `.git`，全程只读，不提交或修改暂存区。
 - **保存时保护已有修改**：远程编辑使用内容 revision/hash 检测外部修改，包括时间戳未变的内容变化，冲突时保留草稿。CRLF 文件保存后保留换行格式；保存期间继续输入、切换文件或会话时，较早请求的响应不会清掉较新的输入。写入先落入相邻临时文件、复核后替换，这是乐观冲突检测，不是跨进程文件锁。
 - **看清 Agent 实际改动**：Agent 的远程写入、编辑与追加成功后，在工具卡中展示已应用的 diff、增删行数和路径；大文件、二进制或无法取得基线时说明预览范围。命令卡继续展示实际退出码、构建输出和可点击的编译诊断。
+- **回看一轮远程修改（#403）** 在 DSH 0.3.0-rc.3 上，轮末的「已编辑 N 个远程文件」卡片汇总成功的写入、编辑和追加。展开可查看每次差异，点击文件名可打开该会话的远端文件。同一文件只计一次，增删行数按操作累计。缺少完整差异时会提示统计不完整。宿主没有提供轮末接口或改动记录时，仍可查看原有的工具卡。
 
 DSH 0.2.0-rc.2 的 PTC 子调用不保存展示元数据，编辑卡仅显示请求的替换片段，不标记已应用 diff；已验收的 0.2.0 原生调用及 0.2.1-rc.5 / 0.2.2-rc.1 原生与 PTC 调用支持完整改动展示。
 - **目录选择与终端细节**：浏览目录时列表占据弹窗主要区域，固定路径和操作栏，支持键盘进入、返回与取消；640px 高窗口能看到 8 行目录。远程终端以轻量的 DSH 像素鱼欢迎图替代重复的连接说明，随后交给真实 SSH shell。
@@ -95,7 +96,7 @@ DSH 0.2.0-rc.2 的 PTC 子调用不保存展示元数据，编辑卡仅显示请
 
 其余要点：
 
-- **27 个模型工具**（便于复制/检索）：`rw_info`、`rw_connect`、`rw_machines`、`rw_pick_workspace`、`rw_list_dir`、`rw_stat`、`rw_read_file`、`rw_write_file`、`rw_edit`、`rw_append`、`rw_mkdir`、`rw_remove`、`rw_move`、`rw_exec`、`rw_search`、`rw_download`、`rw_upload`、`rw_dsh_install`、`rw_sync`、`rw_push`、`rw_forward`、`rw_disconnect`、`rw_memory_write`、`rw_memory_search`、`rw_memory_list`、`rw_memory_export`、`rw_memory_peer`。
+- **29 个模型工具**（便于复制/检索）：`rw_studio`, `rw_environment`, `rw_info`、`rw_connect`、`rw_machines`、`rw_pick_workspace`、`rw_list_dir`、`rw_stat`、`rw_read_file`、`rw_write_file`、`rw_edit`、`rw_append`、`rw_mkdir`、`rw_remove`、`rw_move`、`rw_exec`、`rw_search`、`rw_download`、`rw_upload`、`rw_dsh_install`、`rw_sync`、`rw_push`、`rw_forward`、`rw_disconnect`、`rw_memory_write`、`rw_memory_search`、`rw_memory_list`、`rw_memory_export`、`rw_memory_peer`。
 - **会话列表里区分本地/远程**（`0.8.43+`）—— 远程会话的行首有一个**绿点**，悬停显示 `user@host:port` 与远端路径；打开该会话后，标题栏还会常显一个主机标签（本地会话两者都没有）。判定只看会话 cwd 是否落在 `$DSH_HOME/remote-workspaces/…` 镜像里，所以「保存过但没在用」的机器不会给本地会话打标。
 - **远程会话的终端开箱即在远端**（`0.8.75+`）—— 侧栏终端的 shell 菜单里有插件贡献的 **remote ssh**：按 cwd 智能路由（远程镜像 → `ssh` 进远端工作目录；本地会话 → 自动回落本地 shell），在没人占位时它还是**默认 shell**。已保存的密码由本机凭据桥自动应答（`0.8.81+`，含操作系统钥匙串里的），不会再每次开终端都问一遍 `password:`。
 - **远程文件预览带行号与语法高亮**（`0.8.86+`）—— 代码文件用宿主自家的 Shiki 引擎着色；AI 回答里的 `文件:行号`（或 `#L行号`）链接点开直接落到那一行并闪烁提示。
@@ -123,23 +124,23 @@ DSH 0.2.0-rc.2 的 PTC 子调用不保存展示元数据，编辑卡仅显示请
 
 ### DSH 版本兼容性
 
-本插件支持下文列出的 0.1 和 0.2 版本，以及精确的 `0.3.0-rc.1`。DSH 在加载前检查版本要求。版本不匹配时会跳过整个插件，设置面板和 `rw_*` 工具都不会出现。日志中会出现类似提示。
+本插件支持下文列出的 0.1 和 0.2 版本，以及 `0.3.0-rc.1`、`0.3.0-rc.2` 和 `0.3.0-rc.3`。DSH 在加载前检查版本要求。版本不匹配时会跳过整个插件，设置面板和 `rw_*` 工具都不会出现。日志中会出现类似提示。
 
 ```
 dsh: skipping profile bundle "dsh-remote": Error: Plugin dsh-remote@… is incompatible …
 ```
 
-caret 在 `0.x` 上会锁死小版本线（`^0.1.x` 容不下 `0.2.x`，反之亦然），所以自 **0.8.29** 起改为跨线区间。当前旧版本上界为 `<0.2.3-0`，并单独精确支持已验证的 `0.2.3-alpha.4` 与 `0.3.0-rc.1`，不向未验证的后续 alpha/rc 作承诺。0.2.3-alpha.4 与 0.3.0-rc.1 的 loader 优先读取顶层 `engines.dsh`，普通 npm peer 解析则使用默认 semver 规则；两者都已覆盖。**低于 0.8.29 请在升级 DSH 前先升级本插件**。
+caret 在 `0.x` 上会锁死小版本线（`^0.1.x` 容不下 `0.2.x`，反之亦然），所以自 **0.8.29** 起改为跨线区间。当前旧版本上界为 `<0.2.3-0`，并单独精确支持已验证的 `0.2.3-alpha.4`、`0.3.0-rc.1`、`0.3.0-rc.2` 和 `0.3.0-rc.3`，不向未验证的后续 alpha/rc 作承诺。这些版本的 loader 优先读取顶层 `engines.dsh`，普通 npm peer 解析则使用默认 semver 规则；两者都已覆盖。**低于 0.8.29 请在升级 DSH 前先升级本插件**。
 
-### 官方 SSH Environment 共存（0.2.3-alpha.4 与 0.3.0-rc.1）
+### 官方 SSH Environment 共存
 
 默认执行仍是现有的 `rw_*` / dsh-remote，不自动迁移工作区。需要官方后端时：
 
-1. 在同一 Web profile 启用官方执行主机的客户端 bundle（0.3.0-rc.1 为 `@deepseek-ai/dsh-client-ui-exec-host`，0.2.3-alpha.4 为 `@deepseek-ai/dsh-client-ui-environment`），让工作区所用 SSH config 的具体 `Host` 别名注册为执行主机。普通本地工作区独立使用官方执行主机不需要本插件。
+1. 在同一 Web profile 启用官方执行主机的客户端 bundle（0.3.0-rc.1、0.3.0-rc.2 和 0.3.0-rc.3 为 `@deepseek-ai/dsh-client-ui-exec-host`，0.2.3-alpha.4 为 `@deepseek-ai/dsh-client-ui-environment`），让工作区所用 SSH config 的具体 `Host` 别名注册为执行主机。普通本地工作区独立使用官方执行主机不需要本插件。
 2. 通过**同一个别名**创建 dsh-remote 镜像并在此镜像中打开会话，点击会话头部的「改用官方 SSH」，或调用 `rw_environment(action="official")`。插件先校验别名、官方 handle 与规范化目录，再由 `ctx.toolExecHosts.set()`（旧线回退 `ctx.toolEnvironments`）记录选择。字面量连接、无法匹配的目录及 Windows/其他连接类型继续使用原路径。
 3. 使用内置 `read` / `write` / `edit` / `grep` / `glob` / `bash` 读取、修改、编译和运行。native schema、PTC SDK 与 dispatch 会隐藏旧 `rw_*`，仅保留独立的 `rw_environment` 状态/切换入口，避免经插件 SSH 绕过官方权限。头部会显示当前后端，点击「切回 dsh-remote」可显式恢复。
 
-文件树、编辑器、Git diff 和终端继续使用原工作区绑定；只有 Agent 工具执行环境改变。远端需 POSIX shell、受支持的 Node（`^24.22.3 || >=26.13.1`）及已信任或固定的 host key。受限模式的 Shell 还需要官方支持的沙箱 runner（Linux 通常为 bubblewrap）；缺失时官方会报错，不会回退到插件 SSH。当前仅验证精确的 alpha.4、0.3.0-rc.1 和同 SSH config 别名场景。
+文件树、编辑器、Git diff 和终端继续使用原工作区绑定；只有 Agent 工具执行环境改变。远端需 POSIX shell、受支持的 Node（`^24.22.3 || >=26.13.1`）及已信任或固定的 host key。受限模式的 Shell 还需要官方支持的沙箱 runner（Linux 通常为 bubblewrap）；缺失时官方会报错，不会回退到插件 SSH。当前已在上述三个宿主版本上验证同一 SSH config 别名的场景。
 
 ### 官方 Desktop 兼容适配（实验性）
 
@@ -165,7 +166,7 @@ dsh plugin add dsh-remote
 
 ## 快速上手
 
-1. **配置主机** —— 设置 → 远程工作区：列出 `~/.ssh/config` 与已保存的主机，打开页面自动检测 SSH 连通性并显示耗时。检测只验证连接，不选目录、不切换工作区，也不要求先“连接”。点「编辑 SSH 配置」添加 Host 段，再「刷新」；已保存主机的更多菜单可编辑密码、认证方式等配置。
+1. **配置主机** —— 设置 → 远程工作区：列出 `~/.ssh/config` 与已保存的主机。打开页面、刷新列表或等待注册表轮询只读取本地配置，不会登录 SSH；需要检查时点击该行的「检测连接」，每次点击只对这台主机执行一次连接测试并显示耗时。检测不选目录、不切换工作区，也不要求先“连接”。点「编辑 SSH 配置」添加 Host 段，再「刷新」；已保存主机的更多菜单可编辑密码、认证方式等配置。
 2. **新建远程工作区** —— 从侧栏「添加工作区」进入远程项目选择器，选择主机与远程目录，或直接打开最近项目。确认后创建/复用本地镜像并由宿主打开工作区。每个工作区独立绑定主机，可同时在多台远程主机上工作，设置页没有“当前远程机”。本机项目仍可通过系统文件夹选择或内置目录浏览器打开。
 3. **让 Agent 工作** —— 当作普通工作区使用，例如 `rw_read_file` / `rw_write_file` / `rw_edit` / `rw_exec` / `rw_search` / `rw_sync` / `rw_push` / `rw_forward`（完整列表见上文）。
 
