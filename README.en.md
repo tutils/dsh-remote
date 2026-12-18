@@ -38,7 +38,7 @@ repository commits ssh2's pure-JS runtime closure (five directories under
 is compiled and pnpm's build-script gate never fires.
 
 After installation or an upgrade, restart DSH Web and refresh the page. Check automatic-update status under Settings → Remote workspaces → Preferences.
-Automatic updates still follow the upstream npm release; turn them off in the plugin preferences if the fork must not be replaced.
+**Automatic updates follow this fork's GitHub only** (`tutils/dsh-remote`, branch `main`): the version and the commit archive come from that repository, never from the upstream npm release. A push therefore becomes an update only when it bumps `package.json`'s `version`; equal versions never overwrite files.
 
 ## Start in 3 steps
 

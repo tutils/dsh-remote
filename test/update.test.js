@@ -23,7 +23,7 @@ import {
   applyUpdate,
   clearSelfModuleCache,
   diskVersion,
-  fetchLatestVersion,
+  fetchNpmUpdate,
   gtVersion,
   isInstalledCopy,
   LOADED_VERSION,
@@ -492,23 +492,23 @@ test('gtVersion orders dotted versions', () => {
 
 // ── registry probing must report WHY it failed ───────────────────────────
 //
-// 回归：fetchLatestVersion 原先把任何失败压成 null，调用方只能笼统报
+// 回归：fetchNpmUpdate 原先把任何失败压成 null，调用方只能笼统报
 // "无法连接 npm registry"。实测本机被 npm 限流（/latest 返回 429，而根路径 200、
 // CI 从别的出口 IP 正常）却被显示成"连不上"，把"稍等即可"误导成"网络坏了"。
 
-test('fetchLatestVersion returns the version on success', async () => {
+test('fetchNpmUpdate returns the version on success', async () => {
   const real = globalThis.fetch
   try {
     globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ version: '9.9.9' }) })
-    assert.deepEqual(await fetchLatestVersion(100), { version: '9.9.9' })
+    assert.deepEqual(await fetchNpmUpdate(100), { version: '9.9.9' })
   } finally { globalThis.fetch = real }
 })
 
-test('fetchLatestVersion names rate limiting instead of a vague network error', async () => {
+test('fetchNpmUpdate names rate limiting instead of a vague network error', async () => {
   const real = globalThis.fetch
   try {
     globalThis.fetch = async () => ({ ok: false, status: 429, json: async () => ({}) })
-    const r = await fetchLatestVersion(100)
+    const r = await fetchNpmUpdate(100)
     assert.equal(r.reason, 'rate-limited')
     assert.equal(r.status, 429)
     assert.match(r.error, /429/)
@@ -517,40 +517,40 @@ test('fetchLatestVersion names rate limiting instead of a vague network error', 
   } finally { globalThis.fetch = real }
 })
 
-test('fetchLatestVersion distinguishes other HTTP failures from network ones', async () => {
+test('fetchNpmUpdate distinguishes other HTTP failures from network ones', async () => {
   const real = globalThis.fetch
   try {
     globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => ({}) })
-    const r = await fetchLatestVersion(100)
+    const r = await fetchNpmUpdate(100)
     assert.equal(r.reason, 'http')
     assert.match(r.error, /503/)
   } finally { globalThis.fetch = real }
 })
 
-test('fetchLatestVersion reports a timeout as a timeout', async () => {
+test('fetchNpmUpdate reports a timeout as a timeout', async () => {
   const real = globalThis.fetch
   try {
     globalThis.fetch = async () => { const e = new Error('aborted'); e.name = 'AbortError'; throw e }
-    const r = await fetchLatestVersion(100)
+    const r = await fetchNpmUpdate(100)
     assert.equal(r.reason, 'timeout')
     assert.match(r.error, /超时/)
   } finally { globalThis.fetch = real }
 })
 
-test('fetchLatestVersion reports a plain network failure', async () => {
+test('fetchNpmUpdate reports a plain network failure', async () => {
   const real = globalThis.fetch
   try {
     globalThis.fetch = async () => { throw new Error('ENOTFOUND') }
-    const r = await fetchLatestVersion(100)
+    const r = await fetchNpmUpdate(100)
     assert.equal(r.reason, 'network')
   } finally { globalThis.fetch = real }
 })
 
-test('fetchLatestVersion rejects a malformed payload rather than returning junk', async () => {
+test('fetchNpmUpdate rejects a malformed payload rather than returning junk', async () => {
   const real = globalThis.fetch
   try {
     globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({}) })
-    const r = await fetchLatestVersion(100)
+    const r = await fetchNpmUpdate(100)
     assert.equal(r.reason, 'malformed')
     assert.equal(r.version, undefined)
   } finally { globalThis.fetch = real }
@@ -857,7 +857,7 @@ function githubRelease(version, tarball, patch = {}) {
 }
 test('latest-version check falls back to a verified stable GitHub release when npm is unreachable', async () => {
   const tarball = makeTarball(NEW_FILES)
-  const result = await fetchLatestVersion(100, { fetchImpl: async url => {
+  const result = await fetchNpmUpdate(100, { fetchImpl: async url => {
     if (String(url).includes('registry.npmjs.org')) throw Object.assign(new Error('fetch failed'), { cause: { code: 'ENOTFOUND' } })
     assert.match(String(url), /^https:\/\/api.github.com\/repos\/flymysql\/dsh-remote\/releases\/latest$/)
     return { ok: true, json: async () => githubRelease('0.2.0', tarball) }
@@ -866,7 +866,7 @@ test('latest-version check falls back to a verified stable GitHub release when n
 })
 test('GitHub fallback never advertises drafts, prereleases or an archive without an external digest', async () => {
   for (const patch of [{ draft: true }, { prerelease: true }, { assets: [] }, { tag_name: 'v0.2.0-beta' }]) {
-    const result = await fetchLatestVersion(100, { fetchImpl: async url => {
+    const result = await fetchNpmUpdate(100, { fetchImpl: async url => {
       if (String(url).includes('registry.npmjs.org')) throw new Error('offline')
       return { ok: true, json: async () => githubRelease('0.2.0', makeTarball(NEW_FILES), patch) }
     } })

@@ -82,6 +82,19 @@ git add node_modules && git commit -m "chore(bundle): refresh ssh2 runtime closu
 npm 打 tarball 时仍会带上 bundled 闭包，`files` 字段不作用于 bundled 依赖，发布前
 的 `scripts/verify-release-package.mjs` 继续兜底。
 
+### 自动更新的来源（本 fork）
+
+插件的自更新（`lib/update.js` 的 `fetchLatestVersion` + `applyUpdate(..., { source })`）
+**只读本 fork 的 GitHub**：`https://api.github.com/repos/tutils/dsh-remote/commits/main`
+拿提交号 → `raw.githubusercontent.com/.../<sha>/package.json` 拿版本号 →
+`codeload.github.com/tutils/dsh-remote/tar.gz/<sha>` 下载该提交的归档。npm registry
+完全不参与，因此上游发版不会覆盖 fork（曾发生过一次：上游 2.0.0 把 fork 换掉，
+被移除的侧边栏圆点又回来了）。
+
+**规则：推送后把 `package.json` 的 `version` 加一（同时同步 `lib/client.js` 的
+`CLIENT_VERSION`），自动更新才会生效；版本相同则什么都不会覆盖。** 启动自修复
+（`lib/self-heal.js`）走同一个来源。
+
 GitHub: tag `vX.Y.Z` and use the CHANGELOG section as the release notes — do not
 retype it. Extract it mechanically so the Release and the CHANGELOG cannot drift:
 

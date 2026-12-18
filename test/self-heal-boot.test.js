@@ -49,12 +49,19 @@ function makeTarball(files) {
   return gzipSync(Buffer.concat(chunks))
 }
 
-// Mirrors makeFetch in update.test.js: the per-version metadata endpoint
-// serves dist.integrity computed over the tarball bytes (#169), the tarball
-// URL serves the bytes.
+// Mirrors makeFetch in update.test.js, plus the fork's update source: the
+// updater now resolves tutils/dsh-remote's main head and installs that commit's
+// archive, so the stand-in must answer the commits/manifest endpoints too.
 function tarballFetch(tarball) {
   return async (url) => {
-    if (/\/dsh-remote\/[^/]+$/.test(String(url))) {
+    const u = String(url)
+    if (/\/commits\/main$/.test(u)) {
+      return { ok: true, status: 200, json: async () => ({ sha: 'a'.repeat(40) }) }
+    }
+    if (/^https:\/\/raw\.githubusercontent\.com\/.*\/package\.json$/.test(u)) {
+      return { ok: true, status: 200, json: async () => ({ version: '0.2.0' }) }
+    }
+    if (/\/dsh-remote\/[^/]+$/.test(u)) {
       return {
         ok: true,
         status: 200,
@@ -264,7 +271,7 @@ test('when the re-laid tree STILL lacks the file, the combined error tells the u
       dir: pkgDir, fetchImpl: tarballFetch(useless), log: () => {},
     }),
     (err) => {
-      assert.match(err.message, /re-laid from npm but loading still fails/)
+      assert.match(err.message, /re-laid from GitHub but loading still fails/)
       assert.match(err.message, /reinstall the plugin/)
       assert.equal(err.cause?.code, 'ERR_MODULE_NOT_FOUND')
       return true
@@ -282,7 +289,7 @@ test('a failed DOWNLOAD surfaces both causes and keeps the reinstall advice', as
     }),
     (err) => {
       assert.match(err.message, /automatic startup repair FAILED/)
-      assert.match(err.message, /offline/)
+      assert.match(err.message, /无法连接 GitHub/)
       assert.match(err.message, /reinstall the plugin/)
       return true
     },
