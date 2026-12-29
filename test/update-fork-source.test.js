@@ -128,6 +128,12 @@ test('the probe distinguishes HTTP failures, malformed payloads and network erro
   assert.equal(aborted.reason, 'timeout')
 })
 
+test('a prerelease in the fork manifest is not offered to the stable updater', async () => {
+  const r = await fetchLatestVersion(100, { fetchImpl: makeForkFetch({ manifestVersion: '2.3.0-rc.1' }).fetchImpl })
+  assert.equal(r.reason, 'malformed')
+  assert.equal(r.version, undefined)
+})
+
 // ── apply ────────────────────────────────────────────────────────────────
 
 test('source "fork" probes main and installs that branch archive', async () => {

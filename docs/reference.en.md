@@ -1,12 +1,12 @@
-[Back to overview](../README.en.md) · [中文说明](./reference.zh.md)
+[Back to overview](../README.md) · [中文说明](./reference.zh.md)
 
 # dsh-remote detailed reference
 
-Tools, configuration, remote interfaces, TUI, troubleshooting and contributor credits are retained here. Start with the [overview](../README.en.md) for everyday use.
+Tools, configuration, remote interfaces, TUI, troubleshooting and contributor credits are retained here. Start with the [overview](../README.md) for everyday use.
 
 [Tools and features](#features) · [Configuration](#configuration) · [Troubleshooting](#faq--troubleshooting) · [Compatibility](#dsh-version-compatibility)
 
-**English** · [中文](https://github.com/flymysql/dsh-remote/blob/main/README.md)
+**English** · [中文](https://github.com/flymysql/dsh-remote/blob/main/README.zh.md)
 
 ---
 
@@ -18,7 +18,7 @@ Tools, configuration, remote interfaces, TUI, troubleshooting and contributor cr
 [![license](https://img.shields.io/github/license/flymysql/dsh-remote)](https://github.com/flymysql/dsh-remote/blob/main/LICENSE)
 [![dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7a3ef3)](https://github.com/topics/dsh-plugin)
 
-Maintained by [@flymysql](https://github.com/flymysql) · [Homepage](https://flymysql.github.io/dsh-remote/) · [Usage stats](https://flymysql.github.io/dsh-remote/stats/) · [Blog](https://gitpull.cn) · [Discussions](https://github.com/flymysql/dsh-remote/discussions) · [Issues](https://github.com/flymysql/dsh-remote/issues) · [中文说明](https://github.com/flymysql/dsh-remote/blob/main/README.md)
+Maintained by [@flymysql](https://github.com/flymysql) · [Homepage](https://flymysql.github.io/dsh-remote/) · [Usage stats](https://flymysql.github.io/dsh-remote/stats/) · [Blog](https://gitpull.cn) · [Discussions](https://github.com/flymysql/dsh-remote/discussions) · [Issues](https://github.com/flymysql/dsh-remote/issues) · [中文说明](https://github.com/flymysql/dsh-remote/blob/main/README.zh.md)
 
 ![dsh-remote — make any SSH machine a real DSH workspace](https://raw.githubusercontent.com/flymysql/dsh-remote/main/docs/cover.png)
 
@@ -66,13 +66,18 @@ The image above is the overview. What follows is only what the image does not ma
 Agent diff compatibility: the DSH 0.2.0-rc.2 PTC host does not persist `presentationMeta`; successful edits retain replacement snippets without a complete applied-diff label. Native calls on 0.2.0 and native/PTC calls on 0.2.1/0.2.2 support the complete diff.
 
 - **IDE mode**: place the remote file tree on the left, native editor in the center and native conversation on the right, with adjustable column widths. Narrow screens switch between files, editor and chat. Returning to the normal layout preserves the session, tasks and unsaved edits; hosts missing the required native interfaces show a fallback notice.
+- **Remember sidebar widths.** In IDE mode, drag either divider or focus it and press the left or right arrow key. The same browser profile restores both widths across reloads and session changes. Double-click a divider or press Home to reset that side. In normal mode, drag the left edge of the right sidebar shared by DSH tabs.
 - **Keep files with their session**: the native explorer reads the directory on that session's remote host. Open files in tabs with highlighting, in-file search, line navigation, editing and saving, without first syncing the project into its local mirror.
+- **Quote code into the conversation**: selecting code in the remote file editor (edit mode or the read-only code view) shows a “Quote to chat” button. It inserts the selection, its file path, line range and a code fence as one quote in the current Session composer without sending. The button stays available if the composer cannot accept the quote yet.
 - **Download to this computer**: a row button in the file tree, the context menu and the file tab toolbar save a file on the machine running the browser (`GET /dsh-remote/download`, streamed in 1 MiB chunks and capped by `maxFileBytes`). "Download to local mirror" still writes on the DSH host; downloads from a local workspace stay fenced to that session's root.
+- **Open local reports.** When DSH runs on Windows and connects to a POSIX workspace, absolute drive and UNC links outside the mirror open in the DSH viewer. For example, use `D:/Reports/summary.md` or `\\server\share\summary.md`. Relative images resolve next to the local report. Relative session links, mirror paths and POSIX absolute paths still read from the remote. Drive paths on Windows remotes remain remote.
 - **Search the remote project recursively**: search file and directory names, files only, directories only, or file contents. Preparation appears immediately; the default view keeps a compact status, result count and scan summary with stop and retry controls. Expand scan details for directory/file counts, elapsed time and skipped items. Results reveal directories or open a content match at its line. Dependencies, build folders and configured ignores are skipped by default; expand search options to include ignored directories or enable case sensitivity when needed. Limits produce an explicit partial-result status.
 - **Multiple checkouts and a commit graph (#353)**: switch among the root repository, all of its worktrees and independent clones below the workspace root. Working/staged diffs and the graph follow the selected checkout, with common-dir identifying a shared object database. Lanes are computed from git parents and merge edges are drawn read-only, without requiring a mirrored `.git` or changing commits/the index.
+- **Switch worktrees from the IDE file tree**: the file tree header offers the same checkout list as the Git tab (root repository, its worktrees and independent clones below the workspace root). Switching re-roots the file tree and relative file-link resolution for this page and session; it does not move the session working directory, mirror binding or `rw_*` targets. A local workspace only offers checkouts that stay inside its root.
+- **Commit history and one-commit details**: next to the existing Commit graph, the Git tab adds a Commit history view (the graph keeps its own toggle, and its lane layout is fixed too): commits are listed in topological order with continuous lanes (merge and fork edges end on the node they target; long subjects are no longer clipped by the SVG). Selecting a commit shows its author, time, message and changes relative to the first parent; the changes are grouped per file with line numbers, added/removed row highlighting, per-file +/- counts and host syntax highlighting. Parent commits can be opened in turn, and the list loads more pages. Everything stays read-only.
 - **Protect edits while saving**: a content revision/hash detects external changes, including changes with an unchanged timestamp, while conflicts retain the draft. Saving preserves CRLF line endings. Older responses cannot discard newer input when typing continues during a save or the file/session changes. Writes use a neighboring temporary file and recheck the baseline before replacement; this is optimistic conflict detection, not a cross-process file lock.
 - **Review what the agent changed**: successful remote writes, edits and appends show an applied diff, added/deleted line counts and the file path in their tool cards. Large files, binary files and unavailable baselines explain preview limits. Command cards retain actual exit codes, build output and clickable compiler diagnostics.
-- **Review remote edits by turn (#403)** On DSH 0.3.0-rc.3, expand the summary at the end of a turn to review successful writes, edits and appends. Select a filename to open the remote file in that session. Each path counts once. Line counts sum the individual edits and are marked incomplete when a diff is unavailable. Individual tool cards remain available on older hosts.
+- **Review remote edits by turn (#403)** On DSH 0.3.0-rc.3 and 0.3.0-rc.4, expand the summary at the end of a turn to review successful writes, edits and appends. Select a filename to open the remote file in that session. Each path counts once. Line counts sum the individual edits and are marked incomplete when a diff is unavailable. Individual tool cards remain available on older hosts.
 
 DSH 0.2.0-rc.2 does not persist presentation metadata for PTC subcalls, so edit cards show requested replacement snippets without claiming an applied diff; verified 0.2.0 native calls and 0.2.1-rc.5 / 0.2.2-rc.1 native and PTC calls support the full change display.
 - **Room to browse and a quieter terminal**: the folder list fills the picker, with fixed path and action bars and keyboard entry, back and cancel controls; a 640px-tall viewport displays eight directory rows. A small DSH pixel fish replaces repeated connection details before the real SSH shell starts.
@@ -85,7 +90,9 @@ DSH 0.2.0-rc.2 does not persist presentation metadata for PTC subcalls, so edit 
 
 <img src="https://raw.githubusercontent.com/flymysql/dsh-remote/main/docs/shots/workbench-search-results.png" alt="Remote recursive name search results containing a nested directory and file" width="675"/>
 
-**Remote Git** — inspect working-tree and staged changes and navigate from a diff to source:
+**Remote Git** shows working-tree and staged changes separately. Click a line in the diff to open the source file.
+
+The visible tab checks for changes every 15 seconds and when the window regains focus. Unchanged polls leave the current diff and scroll position in place. For working files over 192 KiB, the check uses file metadata. Use **Refresh** to force a new diff if an edit preserves that metadata or file details are unavailable.
 
 <img src="https://raw.githubusercontent.com/flymysql/dsh-remote/main/docs/shots/workbench-git.png" alt="Read-only remote Git changes and working-tree diff" width="675"/>
 
@@ -124,23 +131,31 @@ Automatic mode starts checking immediately when enabled, checks every 30 minutes
 
 ### DSH version compatibility
 
-The plugin supports **every DSH version before 0.4.0**: the 0.1 / 0.2 legacy lines from `0.1.0-rc.6`, `0.2.3-alpha.4`, `0.3.0-rc.1` … `0.3.0-rc.4`, and later 0.3.x patch releases. DSH checks compatibility before loading a bundle. When the versions are incompatible, it skips the entire bundle, including the settings panel and `rw_*` tools. The log shows a message like this.
+This fork supports **every DSH version before 0.4.0** (from `0.1.0-rc.6`, declared as `>=0.1.0-rc.6 <0.4.0-0`), the 0.1 / 0.2 legacy lines, `0.2.3-alpha.4`, `0.3.0-rc.1` … and later 0.3.x patch releases, plus the verified **0.4.0-alpha.1**, **0.4.0-alpha.2**, **0.4.0-alpha.3** and **0.4.0-rc.1**. **DSH 0.4.0-rc.1, 0.4.0-alpha.3 and 0.4.0-alpha.2** require dsh-remote 2.2.1 or a later release that explicitly supports your host ([#664](https://github.com/flymysql/dsh-remote/issues/664)). If Plugin Hub selects 2.2.0, enter `dsh-remote@2.6.0` in **Add plugin**. On Web, run `dsh plugin --profile web add --save-exact dsh-remote@2.6.0` locally. Restart DSH and refresh the page. Support for 0.4.0-alpha.1 started in 2.2.0.
+
+In 2.2.1, the built-in file browser reads remote files using the new workspace roots, including in multi-folder workspaces. Requests with an explicit host ID stay with DSH. You can select a remote folder when editing a workspace and see its SSH host and directory in the session’s **Environment** section.
+
+**DSH 0.3.0-rc.4 rejects 2.0.0 ([#461](https://github.com/flymysql/dsh-remote/issues/461)).** In Desktop, open **Plugins → Add plugin** and enter `dsh-remote@2.6.0`. For Web, run `dsh plugin --profile web add --save-exact dsh-remote@2.6.0`. Restart DSH after installation. Version 2.0.1 adds rc.4 support, so no compatibility exemption is needed.
+
+**DSH 0.3.0-rc.3 rejects 1.6.11 ([#453](https://github.com/flymysql/dsh-remote/issues/453)).** During pnpm’s [default 24-hour waiting period](https://pnpm.io/settings/dependency-resolution#minimumreleaseage), both a bare package name and `@latest` can select an older release. Use `dsh-remote@2` to request the 2.x line or enter `dsh-remote@2.0.0` in the **Package name or address** field under **Add plugin**. `dsh-remote@1.6.12` also supports rc.3. The plugin’s automatic updater is enabled by default and may upgrade it to 2.x. If your environment strictly enforces the waiting period, retry once the release is old enough. Leave compatibility checks enabled.
+
+DSH checks compatibility before loading a bundle. When the versions are incompatible, it skips the entire bundle, including the settings panel and `rw_*` tools. The log shows a message like this.
 
 ```
 dsh: skipping profile bundle "dsh-remote": Error: Plugin dsh-remote@… is incompatible …
 ```
 
-A caret on `0.x` is locked to that minor line (`^0.1.x` cannot admit `0.2.x`, and vice versa), so since **0.8.29** the ranges are cross-line intervals. A single interval, `>=0.1.0-rc.6 <0.4.0-0`, is declared for `engines.dsh` and every `@deepseek-ai/dsh*` peer: the cap is `<0.4.0-0` rather than `<0.4.0` so that all 0.4.0 prereleases (`0.4.0-0`, `0.4.0-alpha.1`, …) stay out while the loader admits all three 0.1 / 0.2 / 0.3 lines with their alpha and rc builds. Loaders prefer top-level `engines.dsh` and match with `includePrerelease`; normal npm peer resolution uses default semver rules. Stable releases satisfy both, prereleases are covered by the loader rule. **If you are below 0.8.29, upgrade the plugin before you upgrade DSH.**
+A caret on `0.x` is locked to that minor line (`^0.1.x` cannot admit `0.2.x`, and vice versa), so since **0.8.29** the ranges are cross-line intervals. This fork declares `>=0.1.0-rc.6 <0.4.0-0` for `engines.dsh` and every `@deepseek-ai/dsh*` peer, plus the verified `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3` and `0.4.0-rc.1`. The cap is `<0.4.0-0` rather than `<0.4.0` so that unverified 0.4.0 prereleases stay out, while the loader admits all three 0.1 / 0.2 / 0.3 lines with their alpha and rc builds. Loaders prefer top-level `engines.dsh` and match with `includePrerelease`; normal npm peer resolution uses default semver rules. Stable releases satisfy both, prereleases are covered by the loader rule. **If you are below 0.8.29, upgrade the plugin before you upgrade DSH.**
 
 ### Official SSH Environment coexistence
 
 Execution remains on the existing `rw_*` / dsh-remote path by default; workspaces are not migrated automatically. To opt in:
 
-1. Enable the official exec-host client bundle in the same Web profile (`@deepseek-ai/dsh-client-ui-exec-host` on 0.3.0-rc.1 and later, `0.3.0-rc.4` included, `@deepseek-ai/dsh-client-ui-environment` on 0.2.3-alpha.4) so the concrete `Host` alias used by your workspace is registered as an exec host. Using official exec-host independently in a plain local workspace does not require this plugin.
-2. Create the dsh-remote mirror through **that same alias**, open a session in it, then click **Use official SSH** in the session header or call `rw_environment(action="official")`. The plugin validates the alias, official handle and canonical directory before recording through `ctx.toolExecHosts.set()` (falling back to `ctx.toolEnvironments` on older lines). Literal connections, mismatched directories, Windows and other connection types keep the existing path.
+1. Enable the official exec-host client bundle in the same Web profile (`@deepseek-ai/dsh-client-ui-exec-host` on the supported 0.3.0 and 0.4.0 prereleases listed above, `@deepseek-ai/dsh-client-ui-environment` on 0.2.3-alpha.4) so the concrete `Host` alias used by your workspace is registered as an exec host. Using official exec-host independently in a plain local workspace does not require this plugin.
+2. Create the dsh-remote mirror through **that same alias**, open a session in it, then click **Use official SSH** in the session header or call `rw_environment(action="official")`. The plugin validates the alias, official handle and canonical directory before recording through the host service (`execHostPolicy` and `execHosts` on supported 0.4.0 prereleases, `toolExecHosts` on 0.3.0 RCs, `toolEnvironments` on 0.2.3-alpha.4). Literal connections, mismatched directories, Windows and other connection types keep the existing path.
 3. Use built-in `read` / `write` / `edit` / `grep` / `glob` / `bash` for source, builds and runs. Legacy `rw_*` entries are hidden from native schemas, the PTC SDK and dispatch, leaving only the independent `rw_environment` status/switch entry so plugin SSH cannot bypass official permissions. The header identifies the active backend; **Return to dsh-remote** switches back explicitly.
 
-The file tree, editor, Git diff and terminal keep their workspace binding; only Agent tool execution changes. The remote needs a POSIX shell, supported Node (`^24.22.3 || >=26.13.1`) and a trusted or pinned host key. Restricted shell commands also need an official sandbox runner (normally bubblewrap on Linux); if it is missing, the official error is preserved rather than falling back to plugin SSH. Verification covers 0.2.3-alpha.4, 0.3.0-rc.1, 0.3.0-rc.2 and 0.3.0-rc.3 with matching SSH config aliases; 0.3.0-rc.4 passes the load gate but its official-coexistence path has not been exercised separately yet.
+The file tree, editor, Git diff and terminal keep their workspace binding; only Agent tool execution changes. The remote needs a POSIX shell, supported Node (`^24.22.3 || >=26.13.1`) and a trusted or pinned host key. Restricted shell commands also need an official sandbox runner (normally bubblewrap on Linux); if it is missing, the official error is preserved rather than falling back to plugin SSH. The 0.4.0 coexistence tests run on alpha.1, alpha.2, alpha.3 and rc.1 with matching SSH config aliases.
 
 ### Official Desktop compatibility (experimental)
 
@@ -150,12 +165,12 @@ A compatibility path for the [official DeepSeek Harness Desktop](https://github.
 - A native Remote Files entry uses `sidebarRightTabs`, giving remote files session-scoped resource addresses instead of sending remote paths to the local Files viewer.
 - `dsh-better-sidebar` is not bundled; official Desktop uses the native right sidebar.
 
-Verified: host startup, IPC requests, real SSH read-only connect/list/read, and per-session routing (sidebar `/ls` `/read` `/write` `/fs` with `sessionId`). The native file-tab GUI, failed/cancelled dialogs and non-macOS hosts remain experimental. The Desktop installer may need an explicit policy for the optional `ssh2` / `cpu-features` build scripts.
+Host checks cover startup, IPC, SSH reads and per-session routing. On macOS arm64, the signed 0.4.0-rc.1 Desktop app was also tested in a fresh profile with plugin 2.3.0. This covered SSH directory selection, saving a remote file in the IDE, opening Preview and Team, and viewing Git status. Desktop used a local model fixture. Live model checks ran separately on Web. Failure and cancellation dialogs and non-macOS hosts remain experimental. Windows terminal resizing is tracked in [#503](https://github.com/flymysql/dsh-remote/discussions/503).
 
 ### Published Web bundle
 
 ```bash
-dsh plugin add dsh-remote
+dsh plugin --profile web add dsh-remote@2
 ```
 
 Since **v0.8.18** it installs and mounts only itself; the Web sidebar ([dsh-better-sidebar](https://www.npmjs.com/package/dsh-better-sidebar)) is optional. DSH Web hosts with the native sidebar already have a remote file explorer/editor; better-sidebar is an optional alternative.
@@ -275,9 +290,9 @@ Installing and driving DSH may live in different shells, so both the `dsh` binar
 
 ```bash
 # install the bundle into a profile (npm is pulled by pnpm; recommended)
-dsh plugin --profile web add dsh-remote
+dsh plugin --profile web add dsh-remote@2
 # same but when `dsh` is not on PATH (e.g. Windows PowerShell inside a repo)
-npx --yes @deepseek-ai/dsh plugin --profile web add dsh-remote
+npx --yes @deepseek-ai/dsh plugin --profile web add dsh-remote@2
 
 # confirm it is installed wire
 dsh plugin --profile web list
@@ -380,7 +395,7 @@ Quick answers first — the long root-cause stories moved to [docs/troubleshooti
   the local credential bridge (0.8.81+); OTP codes excepted.
 - **A terminal in a remote Session opens on the remote host** — the shell menu's remote ssh is the
   default shell (0.8.75+; `remoteTerminalDefault: false` opts out).
-- **Host key changed** — `/remote forget-key` (or Settings → machine → trust again).
+- **Host key changed** — `/remote forget-key` (or Settings → machine → trust again). For `openssh`, verify the fingerprint with the host administrator before updating records. While `<DSH_HOME>/remote-workspaces/known_hosts` exists, it and `~/.ssh/known_hosts` override any custom `UserKnownHostsFile`. Either file can supply a matching key. Check both for stale records. Once all required keys are in your configured SSH files, move the legacy file aside to restore normal SSH file selection.
 - **Authentication failed** — check username/password/key path; encrypted keys need the passphrase;
   OTP needs keyboard-interactive.
 - **Unreachable intranet host** — fill the Jump host field (register the bastion itself first);

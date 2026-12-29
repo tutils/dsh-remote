@@ -317,6 +317,21 @@ test('malformed URL escapes do not break sidebar routing', async () => {
 
 // ── the mapping ────────────────────────────────────────────────────────────
 
+test('#659: an explicit exec-host owns its file links even in a warm mirror session', async () => {
+  const { types, bodies } = bootWithSidebar({
+    routes: { '/dsh-remote/bindings': { mirrors: [MIRROR] } },
+    sessions: [{ id: 'remote-1', cwd: MIRROR.dir }],
+  })
+  await new Promise((r) => setImmediate(r))
+  const link = types.get('dsh-remote/remote-link')
+  const address = 'dsh-resource://file/session/remote-1/src/main.c'
+  assert.equal(link.canOpen(address + '#L42'), true)
+  for (const query of ['?host=official', '?view=src&host=ssh%3Aserver-2#L42']) {
+    assert.equal(link.canOpen(address + query), false)
+    assert.equal(remotePathFor(bodies, address + query, 'remote-1'), null)
+  }
+})
+
 test('canOpen ACCEPTS a remote link once the registry is warm', async () => {
   const { types, requests } = bootWithSidebar({
     routes: { '/dsh-remote/bindings': { mirrors: [MIRROR] } },
@@ -556,4 +571,42 @@ test('the link type and its body are registered together on a supporting build',
   const { types, bodies } = bootWithSidebar()
   assert.ok(types.has('dsh-remote/remote-link'))
   assert.ok(bodies.has('dsh-remote/remote-link'), 'the body must accompany the type')
+})
+
+test('#458: the tab and renderer agree on local drive and UNC links, including slash-prefixed drives', async () => {
+  for (const [dir, prefix] of [['C:\\Mirror\\Proj', '/c:/mirror/proj'], ['\\\\files\\share\\Proj', '//FILES/share/proj']]) {
+    const { types, bodies } = bootWithSidebar({
+      routes: { '/dsh-remote/bindings': { mirrors: [{ ...MIRROR, dir }] } },
+      sessions: [{ id: 'm1', cwd: dir }],
+    })
+    await new Promise(resolve => setImmediate(resolve))
+    const { canOpen } = types.get('dsh-remote/remote-link')
+    const address = 'dsh-resource://file/session/m1/'
+    for (const local of ['D:/report.md', '/E:/notes/report.md', 'C:/Mirror/Proj-other/a', '//files/share/report.md', '\\\\other\\share\\report.md']) {
+      for (const link of [address + local, address + encodeURIComponent(local) + '#L3']) {
+        assert.equal(canOpen(link), false, link)
+        assert.equal(remotePathFor(bodies, link, 'm1'), null)
+      }
+    }
+    assert.equal(remotePathFor(bodies, address + prefix + '/Note.md', 'm1'), '/srv/app/Note.md')
+    assert.equal(canOpen(address + 'notes/report.md'), true)
+    assert.equal(canOpen(address + '/var/log/test.log'), true)
+  }
+})
+
+test('#580: a host-confirmed canonical mirror cwd accepts links in either spelling only inside the mirror', async () => {
+  const dir = '/var/tmp/fixture/mirror'
+  const realDir = '/private/var/tmp/fixture/mirror'
+  const { types, bodies } = bootWithSidebar({
+    routes: { '/dsh-remote/bindings': { mirrors: [{ ...MIRROR, dir, realDir }] } },
+    sessions: [{ id: 'remote-1', cwd: realDir + '/sub' }, { id: 'other', cwd: realDir + '-local' }],
+  })
+  await new Promise(resolve => setImmediate(resolve))
+  const link = types.get('dsh-remote/remote-link')
+  assert.equal(link.canOpen('dsh-resource://file/session/remote-1/x.c'), true)
+  assert.equal(link.canOpen('dsh-resource://file/session/other/x.c'), false)
+  for (const base of [dir, realDir]) {
+    const address = 'dsh-resource://file/session/remote-1/' + encodeURIComponent(base + '/x.c')
+    assert.equal(remotePathFor(bodies, address, 'remote-1'), '/srv/app/x.c')
+  }
 })

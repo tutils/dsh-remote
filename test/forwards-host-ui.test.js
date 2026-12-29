@@ -43,7 +43,7 @@ const SSH_HOST = { alias: '172.16.11.143', host: '172.16.11.143', user: 'kali', 
 /** Load the client bundle, run apply(), expose the settings component and the
  *  request log. The fake host answers the three routes this page reads. */
 function mountClient(opts = {}) {
-  const list = [{ ...CURRENT }, { ...OTHER }]
+  const list = [{ ...CURRENT }, { ...OTHER, ...opts.other }]
   const forwards = (opts.forwards || []).map((f) => ({ ...f }))
   let currentId = opts.currentId || 'm-current'
   const calls = []
@@ -71,10 +71,10 @@ function mountClient(opts = {}) {
         if (at >= 0) list[at] = rec; else list.push(rec)
         return reply({ ok: true, machine: rec, machines: list.map((m) => ({ ...m })), currentId })
       }
-      return reply({ machines: list.map((m) => ({ ...m })), currentId })
+      return reply({ machines: list.map((m) => ({ ...m })), currentId, defaultBackend: opts.defaultBackend })
     }
     if (u.includes('/dsh-remote/ssh-config')) {
-      return reply({ entries: [{ ...SSH_HOST }], file: '/home/u/.ssh/config' })
+      return reply({ entries: [{ ...SSH_HOST, ...opts.sshHost }], file: '/home/u/.ssh/config' })
     }
     if (u.includes('/dsh-remote/forwards')) {
       if (method === 'POST') {
@@ -328,8 +328,8 @@ test('an unsaved ~/.ssh/config host has an edit entry that can save a login pass
     // Pre-0.2.2 hosts only know the rect prop; they must keep working too.
     assert.equal(typeof menu.props.getAnchorRect, 'function')
     assert.equal(menu.props.getAnchorRect().top, 7, 'the legacy rect comes from the pressed button')
-    assert.deepEqual(menu.props.items.map((it) => it.id), ['edit'],
-      'a discovered alias offers 编辑 only (there is no registry record to delete)')
+    assert.deepEqual(menu.props.items.map((it) => it.id), ['edit', 'hide'],
+      'a discovered alias offers 编辑 and 隐藏 (there is no registry record to delete)')
     menu.props.onSelect('edit')
     tree = await settle()
 
@@ -566,7 +566,7 @@ test('#392: a saved host menu offers 设为当前 and performs the switch', asyn
     trigger.props.onClick({ currentTarget: { focus() {}, getBoundingClientRect: () => ({}) } })
     tree = await settle()
     const menu = elements(tree).find((el) => el.type === Menu)
-    assert.deepEqual(menu.props.items.map((it) => it.id), ['set-current', 'edit', 'delete'])
+    assert.deepEqual(menu.props.items.map((it) => it.id), ['set-current', 'edit', 'hide', 'delete'])
     menu.props.onSelect('set-current')
     await flush()
     tree = await settle()
@@ -588,4 +588,32 @@ test('host menus carry the current CSS-anchor props, not only the legacy rect', 
     'the explorer context menu must anchor to the pointer')
   assert.match(src, /getAnchorRect: settingsMenu\.getAnchorRect/,
     'older hosts still get the rect fallback')
+})
+
+test('#572: show the OpenSSH fallback and prefill the resolved key and default backend in the alias editor', async () => {
+  for (const defaultBackend of ['native', 'openssh']) {
+    const Menu = () => null
+    const privateKeyPath = '/fixture/devbox'
+    const { Page, calls } = mountClient({
+      primitives: { Menu }, defaultBackend,
+      other: { backend: 'native', effectiveBackend: 'openssh', passwordSet: false },
+      sshHost: { identityFile: '~/.ssh/%n', privateKeyPath },
+    })
+    const { settle, dispose } = makeDriver(Page)
+    try {
+      let tree = await settle()
+      assert.match(textOf(tree), /暂用 OpenSSH/)
+      const trigger = elements(tree).find(el => el.type === 'button' && /保存为机器/.test(el.props['aria-label']))
+      trigger.props.onClick({ currentTarget: { focus() {}, getBoundingClientRect: () => ({}) } })
+      tree = await settle()
+      elements(tree).find(el => el.type === Menu).props.onSelect('edit')
+      tree = await settle()
+      assert.ok(elements(tree).some(el => el.type === 'input' && el.props.value === privateKeyPath))
+      buttonByText(tree, /^保存$/)[0].props.onClick()
+      await flush()
+      const saved = calls.find(c => c.method === 'POST' && c.url.includes('/dsh-remote/machines'))
+      assert.equal(saved.body.backend, defaultBackend)
+      assert.equal(saved.body.privateKeyPath, privateKeyPath)
+    } finally { dispose() }
+  }
 })

@@ -47,7 +47,9 @@ for (let i = 0; i < 64; i++) {
   const folder = path.join(project, 'filler-' + String(i).padStart(3, '0'))
   fs.mkdirSync(folder); fs.writeFileSync(path.join(folder, 'sample.txt'), 'ordinary remote fixture\n')
 }
-const server = await startDiskWorkspace(project)
+// Keep traversal in flight beyond the first 750 ms poll on fast loopback
+// hosts so progress and cancellation exercise a running search.
+const server = await startDiskWorkspace(project, { readdirDelayMs: 55 })
 const nonce = randomUUID(), port = String(await e2ePort('IT_SEARCH_PORT')), base = 'http://127.0.0.1:' + port
 fs.mkdirSync(home + '/profiles/web', { recursive: true })
 for (const file of ['cordis.yml', 'cordis.patch.yml']) fs.writeFileSync(home + '/profiles/web/' + file, '[]\n')
@@ -80,9 +82,13 @@ try {
   await post('/search-e2e/create-session', { mirror: mirror.localMirror })
   await page.evaluate(() => localStorage.setItem('dsh.sessions.current', JSON.stringify({ sessionId: 'remote-search-e2e' })))
   await page.reload(); await page.locator('p').filter({ hasText: '远程搜索检查会话已就绪。' }).first().waitFor()
+  // Auto-open mounts the sidebar and can dismiss a menu opened during hydration.
+  // Wait for the initial tree before exercising the workspace-files menu entry.
+  const firstRow = page.locator('[data-rw-tree-row]').filter({ hasText: 'src' }).first()
+  await firstRow.waitFor()
   await page.getByRole('button', { name: '新标签页', exact: true }).last().click()
   await page.getByRole('button', { name: /^工作区文件/ }).first().click()
-  await page.locator('[data-rw-tree-row]').filter({ hasText: 'src' }).first().waitFor()
+  await firstRow.waitFor()
   assert.equal(await page.locator(`[data-rw-tree-row="${target}"]`).count(), 0, 'nested target was never loaded into the tree')
   const jobs = [], scans = []
   page.on('response', async response => {

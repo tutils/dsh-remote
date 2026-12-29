@@ -1,7 +1,7 @@
 # 排查手册（dsh-remote）
 
 > 从 README 搬来的完整版：每一条「已修」背后都有根因故事与设计权衡，读它们能少走很多弯路。
-> 只想快速自救请看 [README 的常见问题速查](../README.md#常见问题--排查)。
+> 只想快速自救请看 [参考文档的常见问题速查](./reference.zh.md#常见问题--排查)。
 
 ## 多台主机都出现“Connection lost before handshake”
 
@@ -140,7 +140,7 @@ cwd 就是 `$DSH_HOME/remote-workspaces/…` 的本地镜像（编辑与 `rw_*` 
 操作系统钥匙串都行），终端里 ssh 的密码提示会由本机凭据桥自动应答；用私钥 / agent / `~/.ssh/config`
 别名的机器本来就不问。动态码（OTP）机器仍需每次输入——那是一次性码，没法替你存。
 
-**主机指纹变了** —— `/remote forget-key`（或设置页 → 机器 → 重新信任）。
+**主机指纹变了** —— `/remote forget-key`（或设置页 → 机器 → 重新信任）。使用 `openssh` 时，请先向主机管理员核实指纹。只要 `<DSH_HOME>/remote-workspaces/known_hosts` 仍存在，它和 `~/.ssh/known_hosts` 就会替代自定义的 `UserKnownHostsFile`。两处的普通密钥均可能被接受，请同时检查是否有过期记录。确认所需密钥已迁入 SSH 配置指定的文件后，将旧文件移出原路径即可恢复 SSH 的文件选择。
 
 **连接报「认证失败」** —— 检查用户名/密码/私钥路径；加密私钥要填 Passphrase；需要动态码时勾选 keyboard-interactive。
 

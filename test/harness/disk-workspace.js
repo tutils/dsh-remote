@@ -50,11 +50,11 @@ export async function startDiskWorkspace(root, options = {}) {
   const commands = []
   const filesystem = new DiskFs(root)
   const server = await startFakeSsh({
-    users: { root: { password: 'test-only' } }, cwd: root, filesystem,
+    users: { root: { password: 'test-only' } }, cwd: root, filesystem, readdirDelayMs: options.readdirDelayMs,
     onPtyExec(command, stream, session) {
       commands.push(command)
       if (options.onPtyExec?.(command, stream, session)) return true
-      const child = spawn('/bin/sh', ['-c', command], { cwd: root, env: options.home ? { ...process.env, HOME: options.home } : process.env, detached: true, stdio: ['pipe', 'pipe', 'pipe'] })
+      const child = spawn('/bin/sh', ['-c', command], { cwd: root, env: { ...process.env, ...(options.home && { HOME: options.home }), SSH_CONNECTION: `127.0.0.1 321 127.0.0.1 ${server.port}` }, detached: true, stdio: ['pipe', 'pipe', 'pipe'] })
       children.add(child)
       const kill = () => { if (child.exitCode === null) { try { process.kill(-child.pid, 'SIGKILL') } catch { /* exited */ } } }
       child.stdout.pipe(stream, { end: false })

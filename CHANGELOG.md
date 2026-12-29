@@ -2,6 +2,439 @@
 
 All notable changes to **dsh-remote**.
 
+## 2.6.0 — 2026-12-29
+
+### 找回工作树任务和会话
+
+- Unidock 0.4.0 增加 `recipe-list`，可按目标、目录、状态和日期离线查找 SSH 后台任务，兼容 0.3.x 回执（#688）。
+- Studio 的「并行开发」可找回工作树任务、刷新状态、查看日志、下载当前产物或确认取消。操作前重新核验 SSH 对端和工作树，不重放命令。
+- 修复失效关联时，可选择同一 SSH 目标和目录的已打开会话，保留手动输入、核对和一次性确认。
+- 已完成轮次区分历史失败和原命令重试成功（#687、#689）。自管 CLI 请升级至 `unidock@0.4.0`，重启相关 MCP 服务和看板。插件升级后重启 DSH 并刷新页面。
+
+### Worktree task and session recovery
+
+- Find background SSH tasks offline with Unidock 0.4.0 using `recipe-list`, including receipts from 0.3.x (#688).
+- Open Agents in Studio to recover a task, refresh its status, read logs, download the current artifact or confirm cancellation. Each remote action rechecks the SSH peer and checkout without resubmitting the command.
+- Select a matching open session or enter an ID manually. Review the binding before confirming a one-time relink.
+- Completed turns distinguish earlier failures from successful retries (#687, #689). Upgrade self-managed CLIs to `unidock@0.4.0` and restart related MCP servers and boards. Restart DSH and refresh the page after updating the plugin.
+
+## 2.5.1 — 2026-12-29
+
+### 目录选择与 SSH 任务结果
+
+- 选择工作目录时，紧凑窗口保留至少八行目录。修正路径分隔符和点击上级目录的跳转，优化字体和文件信息显示（#679）。
+- Unidock 0.3.1 区分命令启动失败与程序主动返回 126、127。前台配方预期退出码为 125 至 127 时，远端需要 Python 3 才能核实程序是否启动。后台模式仍需 Python 3.9 或更高版本。
+- 离线回执保留最近确认的运行、停止中或最终状态。迟到的查询不会覆盖最终结果。本地保存产物失败时，CLI 返回文件错误并保留任务结果。修正路径后对原任务重试下载即可（#684、#685）。
+- 使用自管 CLI 时请升级到 `unidock@0.3.1`，重启相关 MCP 服务和看板。插件升级后重启 DSH 并刷新页面。
+
+### Directory picker and SSH task results
+
+- Compact layouts keep eight directory rows visible. Breadcrumbs use one separator and navigate to the selected parent. The picker also updates platform fonts and file details (#679).
+- Unidock 0.3.1 distinguishes launch failures from programs returning 126 or 127. Foreground recipes expecting 125 through 127 require remote Python 3 to verify process startup. Background tasks still require Python 3.9 or later.
+- Offline receipts retain the last confirmed progress or final outcome. Late polls cannot overwrite completion. A local artifact write failure reports a filesystem error and preserves the remote result. Retry the download using the same plan ID (#684, #685).
+- Upgrade user-managed CLIs to `unidock@0.3.1` and restart related MCP servers and boards. Restart DSH and refresh the page after updating the plugin.
+
+## 2.5.0 — 2026-12-29
+
+### SSH 后台任务与工作树关联
+
+- Unidock 0.3.0 支持核对 SSH 目标、目录、命令及预期退出码后一次性确认执行。使用 `--background` 启动可恢复的任务，断连后用 `recipe-status ID --remote` 查询原任务、查看日志尾、取回指定产物或请求取消。普通预览、MCP 和 Docker 不会启动 SSH 配方。
+- 后台模式需要远端 Python 3.9+，会在远端保留有限的命令输出。避免打印凭据。结果未知时先核查，切勿直接重跑。
+- 在「并行开发」核对并重新关联工作树和已打开的会话。不会重新发送旧提示词或迁移任务。
+- 自管 CLI 请升级到 `unidock@0.3.0`，重启相关的 MCP 服务和看板。更新插件后重启 DSH 并刷新页面。
+
+### Remote tasks and worktree links
+
+- Review the SSH host, directory, argv and expected exit before confirming a single-use Unidock 0.3.0 plan. Use `--background` for a recoverable task. After reconnecting, use `recipe-status ID --remote` to check the result, request logs, retrieve a selected artifact or cancel. Ordinary previews, MCP and Docker cannot launch SSH recipes.
+- Background mode requires Python 3.9+ and retains bounded output remotely. Keep secrets out of logs. Investigate unknown outcomes before retrying.
+- Review and repair a stale worktree link using an open session without replaying prompts or moving tasks.
+- Update self-managed CLIs to `unidock@0.3.0` and restart external MCP servers and boards. Restart DSH and refresh after updating the plugin.
+
+## 2.4.1 — 2026-12-28
+
+### 后台协作与工作树恢复
+
+- 修复跨进程取消后台 Agent 后，子进程残留或状态变成失败的问题。请同时更新到 Unidock 0.2.2，重启外部 MCP 服务和看板。正在取消时请等待结果。若无法确认退出，请先核查任务。旧版启动的任务请在原宿主中取消。POSIX 会检查所在进程组，Windows 只控制直接子进程（[#675](https://github.com/flymysql/dsh-remote/issues/675)）。
+- 异常工作树不再阻断其他工作树的列表和恢复。会话索引为空值时跳过，重新打开前检查仓库、分支和 Git 状态（[#677](https://github.com/flymysql/dsh-remote/issues/677)）。
+- 感谢 @Luca4Don3 提交两份报告和修复。
+
+### Background agents and worktree recovery
+
+- The supervisor handles cancellation requested from another process and reports the outcome. Update to Unidock 0.2.2 and restart external MCP servers and boards. Wait for a final result before retrying. Check unconfirmed exits manually. Cancel older runs in the original host. POSIX checks the worker process group. Windows controls the direct child.
+- A broken checkout or a null session index no longer blocks healthy worktrees. Opening a checkout rechecks the repository, branch and Git status.
+
+## 2.4.0 — 2026-12-28
+
+### Docker 任务与并行工作树
+
+- 启动前核对 Docker 容器 ID、挂载、工作目录和命令。流水线每次运行前重新检查目标。容器被替换、挂载或端口映射变化时，需要重新确认计划。
+- 普通 Docker 任务取消或超时时会请求容器内进程组退出。正常结束保留原命令退出码。无法确认退出时保留记录并暂停周期重跑。旧版启动的任务和自行脱离进程组的守护进程仍需手动核查。
+- 同时显示文件树浏览目录和 Agent 执行目录。在原父会话的「并行开发」页可恢复本版记录的子会话，找回对应工作树、任务和产物。恢复时核对绑定，不会重发提示词（[讨论 #596](https://github.com/flymysql/dsh-remote/discussions/596)）。
+- 周期任务提交前先保存本轮任务 ID，降低宿主重启后重复执行的风险。升级前保存编辑，已有 Docker 定时计划请重新核对后启动。
+
+### Docker tasks and parallel worktrees
+
+- Review the container ID, mounts, working directory and command before starting. Workflows recheck the target on each run. Review the plan again if the container is replaced or mounts or published ports change.
+- Cancelling or timing out a Docker task requests termination of its process group inside the container. Natural exits preserve the original status. Unconfirmed exits retain the record and pause scheduled repeats. Check older tasks and daemons that left the group separately.
+- See the browsing and Agent execution directories together. Restore linked child sessions recorded by this version from the parent’s **Agents** panel. Session bindings are checked before showing results. Restoration never resends prompts ([discussion #596](https://github.com/flymysql/dsh-remote/discussions/596)).
+- Persist repeat job IDs before submission to avoid duplicate runs after host restarts. Save edits before upgrading and review existing Docker schedules before starting them again.
+
+## 2.3.1 — 2026-12-28
+
+### 日志、任务停止与协作
+
+- 修复 Node 24 热更新后原生 SSH 连接报 `Client is not a constructor` 的问题（[#672](https://github.com/flymysql/dsh-remote/issues/672)）。如果旧版热更新后已无法连接，安装 2.3.1 后重启 DSH Web。
+- 修复长日志滚动后续读漏掉新输出的问题。任务、服务和流水线显示最新输出，交接和刷新包含最近的错误行。超过 8 MiB 时保留开头 2 MiB 和末尾 6 MiB，标出跳过的字节数。
+- 停止任务时按已保存的目标重新校验权限。界面区分停止请求和确认退出，标出无法确认的步骤及原因，保留相应记录并暂停周期重跑。普通 Docker 任务目前只能停止客户端，请手动核查容器内进程。
+- 配套使用 Unidock 0.2.1。避免 CLI 或 MCP 在后台任务结果写入前误报失败。需要安装时重新核对 npm 版本，避免缓存导致重复安装旧版。全局安装的 CLI 请自行升级并重启 MCP 服务。
+- 修复系统繁忙时小改动偶发缺少差异卡片的问题。补充只用远端工作树并行开发的步骤和 macOS Desktop 验收范围。
+
+### Logs, cancellation and collaboration
+
+- Fixed `Client is not a constructor` on native SSH connections after a hot update on Node 24 ([#672](https://github.com/flymysql/dsh-remote/issues/672)). If a previous update left SSH unusable, install 2.3.1 and restart DSH Web.
+- Fixed missing output after log rotation. Tasks, services, workflows and refreshed handoffs show recent errors. Logs over 8 MiB keep the first 2 MiB and last 6 MiB. A marker reports skipped bytes.
+- Stop requests check permissions against the saved target. The UI shows pending stops and explains which steps could not confirm exit. Those jobs keep their records and scheduled repeats pause. For ordinary Docker tasks, stopping the client still requires checking processes inside the container.
+- The plugin now requires Unidock 0.2.1 or later. CLI and MCP readers wait for the supervisor to save a worker’s result. Private installation rechecks the npm version to avoid stale cache entries. Upgrade separately installed CLIs and restart their MCP servers.
+- Fixed missing diff cards for small edits under load. Added instructions for remote-only parallel sessions and documented macOS Desktop test coverage.
+
+## 2.3.0 — 2026-12-28
+
+### 预览和协作
+
+- 在「AI 工作记录」的「进展」「预览」「协作」中查看运行状态。预览自动选择空闲的本机回环端口，可一键关闭。手动服务面板支持实时日志。容器服务按挂载路径定位目录，检查容器身份和端口发布状态。
+- 修复 Docker 服务停止后仍占用端口的问题。停止或超时时，插件会请求容器内的服务进程组退出。无法确认退出时会阻止重启。
+- 修复 macOS 上停止 SSH 预览服务时偶发的失败提示。后台 Agent 退出后，工作台会等待管理进程写入最终结果，避免将已成功的任务误报为失败。
+- 协作看板显示共享任务和消息。外部 Agent 在本机运行。工作区写入模式将执行目录限制在实际镜像路径内，前台任务可以取消。
+- 插件启动后默认检查本机的 Unidock CLI，缺少兼容版本时会通过 npm 安装私有副本。设置 `DSH_REMOTE_AUTO_UNIDOCK=0` 或 `autoInstallUnidock: false` 可关闭。编辑器 MCP 配置须手动应用。SSH 和 Docker 环境包只做预检，执行配方需本地运行环境和显式确认。
+
+### Preview and team sessions
+
+- Open Progress, Preview or Team in AI activity. Quick preview allocates an available loopback port. The manual service panel streams logs. Docker services use the workspace mount and recheck container identity and published ports.
+- Fixed a Docker service issue that could leave a port in use after stopping. On stop or timeout, the plugin requests termination of the service process group inside the container. The plugin blocks restarts if it cannot confirm shutdown.
+- Fixed intermittent errors when stopping SSH preview services on macOS. When a background agent exits, the workspace waits for its supervisor to save the result before reporting a failure.
+- Follow shared tasks and messages across agents. External agents run locally. Workspace-write confines the working directory to the resolved mirror, and foreground dispatch supports cancellation.
+- At startup, the plugin checks for a compatible Unidock CLI and uses npm to install a private copy if needed. Set `DSH_REMOTE_AUTO_UNIDOCK=0` or `autoInstallUnidock: false` to opt out. Editor MCP changes require explicit setup. SSH and Docker bundles support preflight checks. Recipe execution requires a local runtime and confirmation.
+
+## 2.2.1 — 2026-12-28
+
+### DSH 0.4.0-rc.1 兼容更新（#659、#660、#664）
+
+- 新增对 DSH 0.4.0-alpha.2、0.4.0-alpha.3 和 0.4.0-rc.1 的支持。若插件市场仍选中 2.2.0，请在原 profile 的「添加插件」中输入 `dsh-remote@2.2.1`，安装后重启 DSH 并刷新页面。上述三个宿主无法加载 2.2.0。
+- 适配新版工作区目录列表和文件地址。内置文件浏览器读取对应 SSH 工作区的远端文件，显式指定主机的文件链接和请求交给 DSH 处理。多目录工作区按路径匹配目录，避免把本地文件交给另一目录的 SSH 连接。
+- 编辑工作区时可以选择远程目录。会话环境栏显示绑定的主机与路径。现有 SSH 配置、工作区和运行时依赖保持不变。
+
+### DSH 0.4.0 compatibility
+
+- Adds support for DSH 0.4.0-alpha.2, 0.4.0-alpha.3 and 0.4.0-rc.1. These hosts reject 2.2.0. Install `dsh-remote@2.2.1` in the same profile, restart DSH and refresh the page.
+- The built-in file browser reads from the matching SSH workspace with the new file API. Local roots stay local and DSH handles links and requests with explicit host IDs.
+- Choose remote directories when editing a workspace and see the connected host and path in the session environment panel. Existing SSH settings, workspaces and runtime dependencies are unchanged.
+
+## 2.2.0 — 2026-12-27
+
+### 升级与兼容性（#512、#564）
+
+- 支持 DSH 0.4.0-alpha.1。若插件市场选中旧版，请在原 profile 添加 `dsh-remote@2.2.0`，安装后重启 DSH 并刷新页面。
+- 1.x 和此前的 2.x 可直接升级，无需先安装 2.1.2。原生 SSH 和 OpenSSH 的 SFTP 引擎都使用随插件源码分发的 ssh2 2.0.0。保留原有的 1.17.0 依赖包和版本校验，兼容只替换源码或严格检查依赖的旧更新器。
+- DSH 0.4.0-alpha.1 users can install `dsh-remote@2.2.0` in the same profile and restart DSH. All published 1.x and earlier 2.x versions can upgrade directly. Both SSH backends use the new ssh2 2.0.0 runtime for SFTP.
+
+### 远程工作区与命令执行
+
+- 选择工作区时可通过 SSH 新建目录并选中。按主机移除最近项目记录不会删除远端文件。可隐藏和恢复主机，也可用 `# dsh-remote: ignore` 排除 SSH 配置中的主机（#593）。
+- POSIX 上的 `rw_exec` 尝试继承交互式登录 shell 的 PATH，保留显式传入的 PATH，不导入别名和函数（#592）。命令执行出错时向调用方返回错误，并正确报告 PowerShell 命令失败。
+- 修复 OpenSSH 大文件传输卡住、转发背压、Web Attach 重连及资源释放问题。修复 Windows 盘符根目录、UNC 路径和 PowerShell 输入编码问题。
+
+### 会话隔离与文件保护
+
+- 只读模式禁止写入记忆库及通过对等同步修改数据。限制同步读取量，校验条目，原子写入本地记录。
+- 搜索前校验实际目录归属，同步和下载排除不安全的符号链接与特殊文件。保护镜像同步状态文件，避免工作区切换后沿用旧连接和目录。
+- macOS 钥匙串通过标准输入接收密码。收紧 Windows 代理命令和远端 shell 参数校验，避免只读检查执行项目自带的编译器。
+
+### 机器配置与后端选择（#572）
+
+- 机器编辑器保留所选后端，导入别名时填入展开后的 IdentityFile 路径。缺少凭据或需要 ProxyCommand 时，机器卡片会说明使用 OpenSSH 的原因。
+- 连接前重新读取 machines.json。保存时合并其他进程改动的字段，若同一字段有冲突或文件仍在编辑中，保留磁盘内容并提示重新加载。
+- rw_environment 的工具说明已列出支持的 DSH 0.4.0-alpha.1（#589）。
+
+### 远端文件服务、Skills 发现与工作区清理修复（#578）
+
+- `workspaceFiles` 远端接缝在服务重启后重新包装新实例：effect 清理只恢复本实例，不再把「服务卸载」当成永久停用（原来会使镜像会话回落到陈旧的本地镜像）。
+- 远端 `list` 增加物理路径校验（realpath 对比工作区根），工作区内指向外部的目录符号链接不再能枚举工作区外目录；工作区根本身是符号链接时仍可列出自身。
+- 无 Git Bash 或启用 `persistentPowerShell` 的 Windows 远端不再收到 POSIX `rg`/`find` 脚本，改用相同的过滤与上限通过 SFTP 枚举；有 Git Bash 时 `cd` 使用挂载路径形式。
+- `find` 回退达到条目上限中断流时仍保留 `DSH_REMOTE_SEARCH_FALLBACK` 标记，隐藏与排除规则不再被跳过。
+- 远端 `read` 的分块 SFTP 读取透传取消信号，取消后不再继续读取后续分块。
+- 远端 Skills 的 HOME 缓存只缓存成功结果，取消或瞬时失败不再永久毒化为空；HOME 探测失败时绝对路径自定义目录仍会扫描；Windows 远端按实际 shell 探测 HOME（`$env:USERPROFILE` / `%USERPROFILE%`），Git Bash 的 `/c/Users/...` 归一化为 SFTP 可识别的盘符路径。
+- `SKILL.md` 改用 lstat，符号链接或非普通文件不再被跟随或读取。
+- `@` 补全的错误分类先看传输类措辞再看 `ENOENT`/`EACCES` 码，并补充带空格的 `private key`/`public key` 与 `spawn ssh`；密钥或 ssh 二进制缺失会触发熔断回退。子目录扫描的传输错误不再被吞掉并缓存成残缺索引，等待远端 readdir 时响应取消信号。
+- 工作区清理按「最深已存在的祖先 + 缺失尾段」解析会话 cwd：镜像内已删除子目录的会话重新出现在 `listSessionDirs` / `deleteSessionsFor`，`WORKSPACE_BUSY` 活跃会话保护不再漏检。
+
+### 前端交互状态、竞态与窄屏修复（#580）
+
+- 识别宿主返回的镜像真实路径，避免 macOS 下同一会话因 /var 与 /private/var 的路径差异被误判为本地工作区。
+- `RemoteExplorerTab` 的 `pickedRoot` 改为按会话记录：切换到本地或未绑定会话后不再沿用上一会话的远端路径请求 `/dsh-remote/ls?workspace=local`（#580）。
+- 资源管理器搜索随请求携带当前选中的工作树 `root`（服务端 `/dsh-remote/search` 校验其属于绑定工作区或所属 Git worktree），且定位 `revealDirectory` 先校验结果路径在当前 root 之下，不再按 `root.length` 盲切出损坏目录并请求不存在的路径（#580）。
+- `DirPicker` 的本机选择在关闭弹窗、切换页签或并发加载时丢弃迟到的 `local-pick`/`local-list`/`local-mkdir` 回复且不误清当前 `loading` 状态；`Esc` 先关闭本机浏览浮层，`Ctrl/⌘+Enter` 不再越过浮层提交背景输入（#580）。
+- `ManualStudio` 的诊断跳转不再为绝对路径重复拼接工作区前缀，修复打开文件 404（#580）。
+- 聊天文件链接的 `canOpen` 改用 `MIRRORS.known` 判断，`refreshMirrors()` 刷新期间不再把远端链接误判成本地文件（#580）。
+- `RemoteIdeShell` 将 `mobilePane`/`sizes.narrow` 从 dock 生命周期 effect 拆出为独立的轻量重定位 effect，窄屏切换「文件/编辑器/会话」页签立即更新 `inert`/位置而不再反复拆装 dock 并折叠右侧栏（#580）。
+- `legacySettingsIcon` 清理已卸载的设置页按钮引用，反复开关设置页不再泄漏游离 DOM 节点（#580）。
+
+### 多机身份隔离、连接测试与终端脚本修复（#575）
+
+- 修复：「测试连接」只在目标主机/用户名/端口（以及跳板机身份）与已保存记录一致时沿用旧密码，显式 `proxy: null` 与空 `privateKeyPath` 不再静默回退到保存值，编辑 `host` 后不会再把旧密码发往新地址（#575）。
+- 修复：`applyMachine()` 切换到不同主机时清空上一台机器的 `config.workspace`，`workspace` 为空的机器不再继承其他主机的远端路径（#575）。
+- 修复：`poolKey()` 在存在 `~/.ssh/config` 别名时纳入别名，经由不同跳板机连向同一私网地址的两个别名不再共享连接池、终端与 `@` 文件索引（#575）。
+- 修复：删除远程工作区时按机器身份过滤 `recentWorkspaces` 与当前 `workspace`，兼容软链 `$DSH_HOME` 下的注册路径，`listDir` 在活动机中途切换时报错而非返回错机器目录（#575）。
+- 修复：Windows 终端 `.cmd` 生成时转义路径中的 `%` 并拒绝无法安全引用的值，`term-askpass.cmd` 在无独立 node 的 Electron 宿主上回退到 `ELECTRON_RUN_AS_NODE`（#575）。
+- 修复：`appendPathEntry()` 的 undo 增加单次防重，重复调用不再多次扣减引用计数、提前把仍在使用的启动器目录移出 `PATH`（#575）。
+
+### 工作区搜索与动态指令刷新稳定性修复（#579）
+
+- 工作区搜索在任一分支触达 `maxDepth` 时不再中止整场遍历：深度截断只剪掉该分支，同目录其它条目与队列中剩余目录继续扫描（#579）。
+- 内容搜索跳过 FIFO、设备等非普通文件，避免对非普通文件发起读取而阻塞共享 SFTP 通道（#579）。
+- `matchGlob` 改为动态规划匹配通配符，消除多个 `*a` 片段加不匹配后缀引发的正则回溯（ReDoS）阻塞 Node.js 主线程的问题（#579）。
+- 动态远端指令刷新只在明确"路径不存在"（ENOENT/ENOTDIR/SFTP 状态码 2）时判定指令已删除；超时、断连等瞬态错误不再注入虚假的 `Removed on the remote host` 提示（#579）。
+- 动态远端指令刷新只把真正纳入单条消息字节预算的指令标记为已注入，因单轮超预算被裁剪的指令会在后续轮次重新投递（#579）。
+
+### Windows 平台探测与自更新 bundled 校验修复（#577）
+
+- Windows 远端在 `shell: 'native'` 提前返回前先探测 sshd 默认 shell 并一并返回，修复 PowerShell `DefaultShell` 宿主上 `rw_exec` 因回退为 `'cmd'` 生成 `cd /d "…" && …` 而全部失败的问题（#577）。
+- PowerShell `DefaultShell` 宿主改用 `Test-Path -LiteralPath` 探测 Git Bash、展开 `$env:LOCALAPPDATA` 候选路径，并校验 `where bash` 退出码且只接受 Windows 路径行，修复 cmd 括号语法被 PowerShell 先行解析、`%VAR%` 不展开以及 profile banner 被误当 bash 路径的问题（#577）。
+- `prepareBundledUpdate()` 对候选包仍严格校验完整依赖闭包，但已安装旧目录改为宽容收集实际存在的 bundled 包根，修复旧安装缺少 bundled manifest（待自愈）或传递依赖被包管理器提升到上层 `node_modules` 时报 `UPDATE_REQUIRES_REINSTALL` 中止自愈与更新的问题（#577）。
+
+### 双向同步与记忆库同步修复（#576）
+
+- `lib/ignore.js` 为无尾部斜杠的规则同样生成「祖先目录」匹配：`.dsh-remote-ignore` 写 `secrets`（不带 `/`）时，`pushOneFile`/autoPush 不再把 `secrets/prod.key` 上传；`.dsh-remote-meta.json` 按大小写不敏感跳过，避免大小写变体覆盖镜像的机器绑定记录。
+- `pushOneFile` 统一用规范 POSIX 相对路径查询/写入同步快照（Windows 反斜杠与 `./` 前缀不再绕过 `both-modified`/`remote-modified` 冲突保护，也不再写入重复键），并在远端文件缺失时先 `mkdirRemoteDirs()` 创建父目录，修复 autoPush 监听本地新建子目录时上传失败的问题。
+- `syncTree`/`pushTree` 记录本轮 `seen` 集合，只在完整无错扫描后清理已删除条目的旧快照并准确统计 `staleRemote`/`staleLocal`，同名文件重建时不再因残留快照产生假冲突。
+- 记忆库 git 同步不再用 `git add -A` 提交可变的 `manifest.json` 与 `*.tmp-*`，遇到冲突时只中止同步自身发起的 rebase，保留用户手动操作的状态；`ensureRemoteDir`/`peerPush`/`peerPull` 改用 `paths.js` 跨平台路径助手，Windows 远端不再拼出以 `/C:` 开头的盘符路径（#576）。
+
+### 远程 Git、远端文件与本地工作区安全修复（#574）
+
+- 修复 Windows 远端启用 `persistentPowerShell` 时 Git 接口把 POSIX 引号脚本直接交给 PowerShell 执行的问题（所有 Git 接口返回 500，工作区路径含 `'` 可注入语句）：`listRemoteCheckouts` 与 `inspectRemoteGit` 现在按“不支持的 Shell”降级，不再下发命令。
+- 修复工作区为外层 Git 仓库子目录时 `action=graph`/`action=commit` 泄露兄弟目录提交与 diff 的问题：本地工作区先校验 `pool.checkPath(repo)`，存在 `prefix` 时用 pathspec 裁剪 `log`/`diff-tree`/`diff`。
+- 修复 `listRemoteDrives` 从英文 `Drives:` 标签误造 `S:\`、不检查退出码就解析失败输出，以及 Git Bash 下 `cmd /c` 被 MSYS2 路径转换、探测输出被误当成盘符导致其余盘符缺失的问题（改为先探测已挂载盘符，且只在退出码为 0 时解析输出）。
+- 修复远端预览把无后缀文件名（如 `png`、`svg`）误判为图片，以及 `previewRemoteFile`/`captureRemoteFile` 未拒绝 FIFO/设备文件、小文件走无界 `readFile` 的问题：现在检查 `isFile()` 并优先使用有界 `readPartial(0, cap + 1)`。
+- 修复本地工作区 `readdir` 中单个临时文件消失（或不可读）就让整份列表误报 `missing: true`，以及 `rename` 在 exFAT/SMB 等无硬链文件系统和纯大小写改名时失败的问题。
+- 修复 `planLiteralReplacement` 把裸 `\r` 当换行归一化、静默改写文件字节并造成匹配混淆的问题（现在只归一化 `\r\n`）。
+
+### 路径与 HTTP 路由安全边界修复（#573）
+
+- 全平台以大小写不敏感方式拦截镜像根目录的 `.dsh-remote-meta.json`（macOS 默认大小写不敏感，远端可借此覆盖本地机器绑定记录），并在复用旧镜像时同时收紧镜像根目录与机器目录的 `0700` 权限。
+- `/dsh-remote/fs` 的 `remove` 与 `rename` 一致改用 `remoteDirname(p) === p` 判定文件系统根，拒绝递归删除 Windows 盘符根与 UNC 共享根。
+- `/dsh-remote/download` 在客户端已中断（`res` 已销毁/关闭）时立即失败，不再永久挂起并泄漏分块缓冲；远端文件变小时中止响应，避免静默截断。
+- `/dsh-remote/ls` 在 `detect()`/`sftp()` 之后回填主机身份，并发切机时不再把新主机列表标记为旧主机；`revealLocal` 兼容软链/junction 形态的 `$DSH_HOME`。
+- `/dsh-remote/home` 仅裁剪换行与首尾空白，保留含空格的家目录；Desktop Fetch 传输向 `/dsh-remote/local-pick` 透传请求头，恢复 #384 的远端浏览器判定。
+- `encodeSegmentSafe` 对齐 DSH 的 `~XXXX` 会话目录编码，`lookupSessionCwd` 改用 `lstatSync` 并校验日志头的 `id`，避免会话目录编码失配与跨会话绑错主机（#573）。
+
+### 长时间运行状态回收（#570）
+
+- 已完成的异步任务（rw_sync / rw_push）增加 30 分钟过期与 200 条上限，不再在进程内无限保留结果。
+- agent 结束时清理动态指令注入 tracker 与记忆召回已投递标记，长期运行不再按会话累积。
+
+### IDE 模式保留对话滚动位置（#569）
+
+- 进入 IDE 模式时先设置面板位置和尺寸，再启用固定定位，保留对话的阅读位置，不再跳回会话开头。
+
+### 远程工作区选择器（#566）
+
+- 添加工作区时可以在当前远程目录下新建文件夹。创建成功后自动填入路径，确认后再打开。重名、权限不足或切换主机时会显示错误。
+
+### HTTP 路由健壮性与官方环境生命周期修复（#556）
+
+- `/dsh-remote/status` 移除对 `URLSearchParams.get('sessionId')` 的二次 `decodeURIComponent()`，避免含 `%` 的会话 ID 抛出未捕获 `URIError` 或查找失配。
+- `/dsh-remote/environment` 改用 `parseJsonObject` 校验请求体并透传 `readBody` 的 HTTP 状态码（如 413），修复 POST `null` 触发未捕获 `TypeError` 的问题。
+- `syncOfficialToolRestriction()` 返回异步清理 Promise 以消除与 `system-prompt/assemble` 的竞态；`officialSelections` 改用 `WeakMap` 并在 `agent/disposed` 时移除，避免长期持有已销毁的 `Agent` 实例。
+
+### 远端执行、取消信号与跨平台桌面调用修复（#550）
+
+- `rw_exec` 在无 Git Bash 的 Windows 远端上按实际默认壳使用 `cd /d` 或 `Set-Location -LiteralPath` 切换工作目录，并在 OpenSSH 启用 `persistentPowerShell` 时不再拼装 Git Bash `/c/...` 挂载路径。
+- `rw_dsh_install` 向 `pool.exec()` 透传 `exec.signal`，使取消工具调用能及时中止远端安装命令。
+- `openLocalPath` 仅在 Windows（`explorer.exe`）上忽略非零退出码，Linux/macOS 退出非零时正确回报失败；`runPick` 在 Linux 下识别 `zenity`/`kdialog` 取消退出码 `1` 并返回 `{ cancelled: true }`。
+
+### 沙箱门禁加固（#551）
+
+- `sandboxModeFor()` 在宿主已挂载 `sandboxPolicy` 但 `resolve()` 抛错或返回未识别模式时严格 fail-closed 为 `read-only`，不再回退到 `danger-full-access`。
+- `rw_sync` 增加 `requireRemoteSandbox(exec, 'write', ...)` 检查，阻止 `read-only` 会话批量改写本地镜像文件。
+
+### 凭据加密切换与 `rw_connect` 持久化修复（#553）
+
+- 修复 `upsertMachineRecord()` 在开启加密但未重输密码时把明文留在 `machines.json`、前端传 `encryptPassword: false` 无法关闭加密、以及钥匙串→明文迁移失败时把 `credentialBackend` 改写为 `plain` 导致凭据孤立的问题。
+- 修复 `rw_connect` 未传 `privateKeyPath` 时覆盖清空已有私钥路径的问题，并在更新钥匙串机器密码时经由 `persistPassword()` 持久化而非明文覆写。
+
+### 端口转发与断开会话隔离及校验（#554）
+
+- `rw_forward` 与 `rw_disconnect` 拦截本地会话，阻止误操作其他会话的活动连接池与转发；`rw_forward` 亦拒绝跨机绑定会话操作非当前激活机。
+- `rw_forward` 按 `machineId` 隔离端口转发查重与删除，目标变化时替换已停止的旧定义，并严格校验 `listenPort` 与 `targetPort` 为 `1..65535` 整数。
+
+### 同步、记忆导出与动态远端指令修复（#555）
+
+- `rw_memory_export` 在写入 `.dsh/MEMORY.md` 前调用 `mkdirRemoteDirs()` 创建远端 `.dsh/` 目录，修复首次导出报 SFTP `ENOENT` 的问题。
+- 动态远端指令注入（`tools/result`）改用 `resolveRemoteWorkspacePath()` 解析工作区相对路径与本地镜像路径，并在确认存在子目录候选且取得 SFTP 会话后才记录 30s 节流。
+- `rw_sync` 执行期间挂起并排空对应镜像目录的 `autoPush` 监听事件与回传，消除长耗时同步与 `flushAutoPush` 并发反向回传竞态。
+
+### 路由校验、IPv6 终端、取消派发与审计读取（#535）
+
+- `askpassHelperSource` 直接向 `http.request(url, ...)` 传入 `URL` 对象，修复 IPv6 回环地址下终端密码登录报 `ENOTFOUND [::1]` 的问题。
+- `execWithOptionalPromotion()` 在启动后台 job 前检查 `signal?.aborted`，已取消调用不再派发远端命令。
+- 修复 `readAuditTail()` 倒序读块恰好落在 `\n`/`\r\n` 边界时误裁掉首条完整日志的问题。
+- 补齐 `/dsh-remote/fs` `rename` 缺参校验、`/dsh-remote/term-secret` 非对象 body 与异步凭据异常处理、以及 `/dsh-remote/forwards` `define` 对无效 `targetPort`（`0`/`'abc'`）的严格 400 校验。
+
+### 凭据读取（#530）
+
+- 修复 Windows 读取旧版无前缀 DPAPI `.bin` 密码文件时返回原始 Base64 而非明文的回归问题。
+- macOS/Linux 系统钥匙串读取仅去除命令末尾换行符，不再裁剪密码自身的首尾空白字符。
+
+### 自动更新回滚锁清理（#533）
+
+- 修复自动更新执行 `applyUpdate(..., { retainRollback: true })` 期间切换更新模式或停止自动更新后跳过 `reload()` 却未清理 `pendingRollbacks`，导致后续更新永久报 `update already in progress` 的问题。
+
+### 前端界面交互修复（#531）
+
+- `PromptDialog` 仅在无宿主 `Modal` 回退路径注册 `document` 键盘监听，且忽略 IME 组合输入与已消费事件，修复按回车双重提交与中文输入法选词回车误提交。
+- 修复 `DirPicker.goUp()` 在顶层目录返回上级时传入 `toIndex = 1` 导致在两层目录间死循环来回跳的问题。
+- `fwdAction()` 返回 Promise，修复“切换主机并启动转发”提前解除忙碌态的问题。
+- 修复 `better-sidebar` 下全部折叠与搜索定位展开多级父目录时因读取过期 `props.tab` 导致展开状态持久化被覆盖的问题。
+
+### 远端搜索上下文行（#532）
+
+- 修复 `rw_grep` 在 POSIX `rg`/`grep` 快速路径下 `contextLines > 0` 时丢弃 `-<行号>-` 上下文行（及上下文正文含 `:数字:` 时错解析路径与行号）的问题。
+
+### SFTP 分段读取（#526）
+
+- `readPartial()` 循环读取直至读满请求字节数或遇到 EOF，修复在单包上限较小的 SFTP 服务端上大文件编辑、预览与搜索被提前截断或误报 409 冲突的问题；同时保护 `length <= 0` 与异步回调内同步异常，确保句柄正确关闭。
+
+### SSH 连接池与 OpenSSH 后端（#528）
+
+- 修复 `SshPool` 跳板机连接在目标断连重连后未关闭旧 `proxyPool` 导致的连接与保活定时器泄漏。
+- `SshPool._sftp()` 在 `client.sftp()` 同步或异步报 `Not connected` 时自动 `invalidate()` 并重试一次。
+- 修复 `SystemOpenSshPool` 持久 PowerShell 会话硬编码 `BatchMode=yes` 且忽略 askpass/密码凭据的问题。
+- 修复 `SystemOpenSshPool._openSftpChannel()` 在异步读取密钥后未校验 `epoch` 导致覆盖或泄漏 `ssh -s sftp` 子进程的竞态。
+
+### Web Attach 生命周期与并发保护（#529）
+
+- 修复 `/dsh-remote/web-attach` 在异步关闭期间与并发 `open` 竞态导致误删新隧道映射的问题，并透传 400/413 HTTP 状态码。
+- 修复 `WebAttach._restartRemote()` 丢失 `dshHome`/`profile` 参数以及启动超时未清理新建远端进程的问题。
+- `WebAttach.close()` 入口即标记 `closed = true`，避免关闭过程中与 `_refreshRemotePort()` 竞态误拉起新实例。
+- 修复 `localPortStart: 0` 记录端口 `0` 导致生成无效 `:0` URL 的问题，以及 `existingUrl`/复用常驻实例重连后 `lastError` 残留 `'ssh connection closed'` 的问题。
+
+### SSH 配置解析与托管块（#527）
+
+- 修复托管块定位、冲突检测与更新未识别 `Host=`/`Match=`/`Port=` 等号写法，导致紧随其后的用户未托管块被吞并、篡改或误删的问题。
+- 修复 `parseProxyJump` 无法解析带方括号的 IPv6 跳板地址（如 `alice@[2001:db8::1]:2222`）的问题。
+- 修复自定义目录配置中非 glob 相对 `Include` 未在 `~/.ssh` 缺失时回退到 `callerDir` 的问题，以及 `%l` 误展开为短主机名的问题。
+
+### Studio Worker 与工作流（#525）
+
+- 修复 `containers` 操作因 `STATE` 为 `None` 在访问 `STATE / "jobs"` 时必然抛出 `TypeError` 的崩溃。
+- 修复在 Studio worktree 中执行 `checkpoint` 时因 `STATE.parent` 校验误跳过全部文件的问题（同时保留主目录下拒绝读取私有状态目录的保护）。
+- 非交互 Git 执行显式设置 `GIT_EDITOR=:`，修复 `cherryContinue` 与 `revertContinue` 拉起交互编辑器导致失败或超时的问题。
+- 修复 `StudioFlows` 在停止期间目标会话失效或切换工作区时永久卡在 `stopping` 且无法删除的问题。
+
+### 多机连接池隔离与目标同步（#552）
+
+- 启动时保留插件级默认策略基线，`applyActiveMachine()` / `clearActiveMachine()` 不再将当前激活机的 `hostKeyMode`、`shell`、`backend`、`proxy` 等污染给其他会话绑定连接池；`poolForMachine()` 正确传递每机 `shell`。
+- `poolForMachine()` 的 `passwordResolver` 改为动态读取最新机器记录，修改凭据/策略/跳板机/shell 时统一经由 `setTarget()` 刷新连接与清理缓存密钥。
+- `SshPool.setTarget()` 与 `SystemOpenSshPool.setTarget()` 支持显式清除 `proxy`；`rw_connect(save: false)` 不再残留上一台机器的跳板机或工作区，并正确解析字面主机在 `~/.ssh/config` 中的配置。
+- `setCurrent()` 指纹纳入 `~/.ssh/config` 解析结果，并在写入 `~/.ssh/config` 后失效旧指纹。
+
+### DSH 0.4.0-alpha.1 兼容
+
+- 在 `engines.dsh`、`dsh.engines.dsh` 与 `@deepseek-ai/dsh-*` peerDependencies 中声明支持 DSH `0.4.0-alpha.1`，并将 `@deepseek-ai/cordis` peer 范围扩展以兼容 `~4.2.2-alpha.3`，同时补充兼容性单测与 Agent 验收矩阵。
+- 适配 DSH `0.4.0-alpha.1` 的官方远程执行宿主服务变更（`execHostPolicy` + `execHosts` 取代 `toolExecHosts`），保留对 `0.3.0`（`toolExecHosts`）与 `0.2.3-alpha.4`（`toolEnvironments`）的兼容。
+
+## 2.1.2 — 2026-12-24
+
+### DSH 0.3.0-rc.5 兼容
+
+- 在 `engines.dsh`、`dsh.engines.dsh` 与 `@deepseek-ai/dsh-*` peerDependencies 中声明支持 DSH `0.3.0-rc.5`，并同步补充兼容性单测与 Agent 验收矩阵。
+
+### 记忆库召回与同步冲突副本（#534）
+
+- `createMemoryStore().recall()` 在各作用域内先过滤已被 `supersedes` 取代的旧记忆，避免过期记忆继续注入新会话并挤占召回配额。
+- `adoptPeerFile()` 处理同名不同内容冲突时生成合法条目 ID 与文件名并同步更新 frontmatter `id`，确保对端副本对 `list()`/`search()`/`recall()` 正常可见。
+- 同名分歧的重复 `adoptPeerFile()`/`peerPull()` 会按内容复用已生成的合法副本，不再持续增加重复文件或扩散到 `list()`/`search()`/`recall()`/push。
+- 冲突副本换新 ID 时仅改写原始 frontmatter 的 `id`，保留未知字段、正文及既有 `supersedes`/`tags`/`origin`；无法解析的同名对端文件不再落盘占用池容量。
+
+### 本地目录、终端与端口转发（#513–#516）
+
+- 本地目录选择器只读取名为 `path` 的参数，能正确处理空格和加号。路径编码不完整时，解析参数不再触发 HTTP 500。
+- 同时打开多个终端时，正在连接的终端也计入 8 个会话的上限。修复中文和表情符号跨 SSH 数据包时出现乱码的问题。
+- PowerShell 子进程退出或写入失败后可以重试。旧进程的退出通知和已完成命令的取消信号不会中断后续命令。
+- 保存端口转发配置时，写完临时文件再替换原文件，并保留已有的符号链接。反向转发找不到有效目标时会拒绝连接，连接失败时会清理通道。
+
+### Git 差异视图（#501、#504、#505）
+
+- 后台轮询或窗口重新获得焦点时，Git 状态未变就保留当前差异和进行中的请求。更新同一文件的差异时保留滚动位置。手动刷新和失败重试仍会重新读取差异。
+
+### 引用代码到对话（#502）
+
+- 在远程文件编辑器或只读代码视图中选中代码，点击「引用到对话」即可把代码、文件路径和行号加入当前会话的输入框。内容不会自动发送。
+
+### 开发依赖（#507–#510）
+
+- 开发环境的 DSH 依赖统一使用 0.3.0-rc.4。支持的宿主版本范围保持不变。
+
+## 2.1.1 — 2026-12-22
+
+### 远程会话中的本地文件（#458）
+
+- 在 Windows 上连接 POSIX 远端时，点击镜像外的盘符路径或 UNC 共享文件链接，会用 DSH 本地查看器打开。相对路径、镜像内文件和远端绝对路径继续读取远端内容。
+
+### IDE 侧栏宽度（#368）
+
+- 补充左右侧栏宽度的调整与重置说明，并增加刷新后恢复宽度的回归测试。普通模式的共享侧栏仍由 DSH 管理。
+
+### SSH 连接和工作区
+
+- 仅支持键盘交互认证的 SSH 主机现在可以使用钥匙串中保存的密码（#473）。首次连接时，OpenSSH 接受主机密钥的提示不会再中断反向转发（#480）。
+- 保存 SSH 配置时先写临时文件，再原子替换原文件。保留已有的符号链接，目标无法解析时停止写入（#476）。
+- Windows 盘符路径和 UNC 路径按大小写不敏感的方式比较，POSIX 路径仍区分大小写（#479）。
+- 本地非 Git 工作区可以发现子仓库。执行 Git 命令前会检查本地目录是否属于工作区（#491）。
+- 在文件管理器中定位镜像文件时，按系统规则比较路径，并拒绝经过镜像内部符号链接的路径（#492）。
+
+### 文件和记忆同步
+
+- 同步状态损坏或读取失败时，暂停自动推送并提示冲突风险。确认改动后可用 `force=true` 手动重建状态。保存状态失败时也会提示（#477）。
+- 远程指令索引首次扫描失败后，下一次组装提示词时可在一分钟的等待期后重试（#478）。
+- `rw_upload` 在受限写入模式下只允许上传工作区镜像内的文件，并检查文件类型、符号链接及大小限制（#481）。
+- 记忆同步保留远端清单中的独有条目，过滤无效文件名，并正确显示 Git 同步的忙闲状态（#493）。
+
+### 自更新
+
+- 运行依赖或随包分发的依赖版本发生变化时，停止原地更新并提示重新安装（#474）。
+- 自更新热切换失败时尝试恢复旧版文件并重新加载。自动更新在当前进程中跳过切换失败的版本，继续检查新版（#475）。
+
+## 2.1.0 — 2026-12-22
+
+### Git 工作树和提交历史（#464、#465）
+
+- 在 IDE 文件树或「工作区文件」顶部切换工作树。搜索和相对文件链接跟随所选目录，Agent 的工作目录和会话绑定保持不变。
+- 在 Git 页签打开「提交历史」，分页浏览提交，查看每个文件的改动、增删行数和语法高亮。点击父提交可继续回溯，合并提交默认与第一父提交比较。
+- 修正提交图中分支与合并连线指向错误节点的问题。
+
+### 远程编辑和会话权限（#457、#466、#467）
+
+- `rw_read_file` 显示文件的换行风格和 BOM 信息。把读取结果中的多行文本交给 `rw_edit` 时，LF 和 CRLF 可互相匹配。写回保留 BOM，混合换行文件按命中行的风格写入。
+- `rw_move` 同时检查源和目标路径。只读会话会拒绝 `rw_push`、`rw_dsh_install` 和 `rw_memory_peer` 的推送操作。
+
+### OpenSSH 主机密钥迁移（#468）
+
+- 如果旧版的 `<DSH_HOME>/remote-workspaces/known_hosts` 仍存在，OpenSSH 会同时读取 `~/.ssh/known_hosts` 和旧文件，向前者追加新接受的密钥。迁移期间这份列表会覆盖 SSH 配置里的自定义 `UserKnownHostsFile`。
+- 同一主机在两份文件中的普通密钥不一致时，任一记录匹配都可能通过校验。请核实指纹并检查两处记录。确认所需记录都已迁入 SSH 实际使用的文件后，再将旧文件移出原路径。此后由 SSH 自行选择文件。原生后端继续使用独立的 JSON 记录。
+
+### 命令名检查和桌面启动冒烟（#469）
+
+- `check.mjs` 检查 `registerCommandDefinitions` 中的命令名，找不到任何字面命令定义时会报错。
+- `boot-smoke.sh` 和 `dev-run.sh` 支持用 `DSH_APP_RESOURCES` 指定安装位置，也会查找系统、用户和本地开发安装。测试可通过 `DSH_HARNESS_SEARCH_DIRS` 替换默认搜索范围。
+- CI 会报告启动失败。未安装桌面版时默认跳过，设置 `REQUIRE_SMOKE=1` 可要求必须安装。冒烟默认使用已安装的 profile，设置 `SMOKE_FROM_REPO=1` 可在临时副本中验证当前仓库的插件入口。
+
+## 2.0.1 — 2026-12-20
+### 支持 DSH 0.3.0-rc.4（#452、#461）
+
+- 修复 DSH 0.3.0-rc.4 拒绝安装或加载 2.0.0 的问题。保留原有宿主支持，补齐插件和依赖的 rc.4 兼容声明。
+- 如果插件市场仍选中 2.0.0，请在「添加插件」中输入 `dsh-remote@2.0.1`，安装后重启 DSH。无需关闭版本检查。
+- 从会话轮末的改动汇总打开文件时，沿用该会话的远程工作区，避免误读本地文件。
+
 ## 2.0.0 — 2026-12-17
 ### 通过 AI 工作记录回看远程开发过程
 

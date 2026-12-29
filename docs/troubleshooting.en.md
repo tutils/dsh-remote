@@ -1,7 +1,7 @@
 # Troubleshooting (dsh-remote)
 
 > Moved here from the README: every "fixed" entry carries its root-cause story and
-> the design trade-offs. For one-line answers see the [README FAQ](../README.en.md#faq--troubleshooting).
+> the design trade-offs. For one-line answers see the [reference FAQ](./reference.en.md#faq--troubleshooting).
 
 **`@` lists remote files but the built-in read tool cannot open them** — the harness's own file tools see the **local mirror**, which stays empty until `rw_sync` downloads it. Read remote files with `rw_read_file` or the sidebar remote tab.
 
@@ -47,7 +47,7 @@ The transport is deliberately boring: the remote session lives on the HOST and t
 
 **Does the remote terminal still ask for the password?** — no (0.8.81+). A password you saved for the machine (plaintext registry or the OS keychain) is answered through the local credential bridge when ssh prompts; key/agent/`~/.ssh/config`-alias machines never prompted anyway. OTP (keyboard-interactive) machines still ask every time — one-time codes cannot be stored for you.
 
-**Host key changed** — `/remote forget-key` (or Settings → machine → trust again).
+**Host key changed** — `/remote forget-key` (or Settings → machine → trust again). For `openssh`, verify the fingerprint with the host administrator before updating records. While `<DSH_HOME>/remote-workspaces/known_hosts` exists, it and `~/.ssh/known_hosts` override any custom `UserKnownHostsFile`. Either file can supply a matching key. Check both for stale records. Once all required keys are in your configured SSH files, move the legacy file aside to restore normal SSH file selection.
 
 **"Authentication failed"** — check the username/password/key path; fill in the passphrase for an encrypted key; enable keyboard-interactive when the host requires OTP.
 

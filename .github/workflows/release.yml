@@ -37,7 +37,7 @@ jobs:
       - name: Verify candidate on the supported platform
         shell: bash
         run: |
-          for f in lib/*.js lib/*.cjs; do node --check "$f"; done
+          find lib -type f \( -name '*.js' -o -name '*.cjs' \) -exec node --check {} +
           node check.mjs
           node scripts/verify-bundled-deps.mjs
           npm test
@@ -72,7 +72,7 @@ jobs:
 
       - name: Gates (same four as PUBLISH.md)
         run: |
-          for f in lib/*.js; do node --check "$f"; done
+          find lib -type f \( -name '*.js' -o -name '*.cjs' \) -exec node --check {} +
           node check.mjs
           node scripts/verify-bundled-deps.mjs
           npm test

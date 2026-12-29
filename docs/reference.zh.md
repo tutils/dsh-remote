@@ -6,7 +6,7 @@
 
 [工具与功能](#功能) · [配置](#配置) · [排障](#常见问题--排查) · [兼容性](#dsh-版本兼容性)
 
-[English](https://github.com/flymysql/dsh-remote/blob/main/README.en.md) · **中文**
+[English](https://github.com/flymysql/dsh-remote/blob/main/README.md) · **中文**
 
 ---
 
@@ -18,7 +18,7 @@
 [![license](https://img.shields.io/github/license/flymysql/dsh-remote)](https://github.com/flymysql/dsh-remote/blob/main/LICENSE)
 [![dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-7a3ef3)](https://github.com/topics/dsh-plugin)
 
-由 [@flymysql](https://github.com/flymysql) 维护 · [主页](https://flymysql.github.io/dsh-remote/) · [用量统计](https://flymysql.github.io/dsh-remote/stats/) · [博客](https://gitpull.cn) · [讨论区](https://github.com/flymysql/dsh-remote/discussions) · [Issue](https://github.com/flymysql/dsh-remote/issues) · [English](https://github.com/flymysql/dsh-remote/blob/main/README.en.md)
+由 [@flymysql](https://github.com/flymysql) 维护 · [主页](https://flymysql.github.io/dsh-remote/) · [用量统计](https://flymysql.github.io/dsh-remote/stats/) · [博客](https://gitpull.cn) · [讨论区](https://github.com/flymysql/dsh-remote/discussions) · [Issue](https://github.com/flymysql/dsh-remote/issues) · [English](https://github.com/flymysql/dsh-remote/blob/main/README.md)
 
 ![dsh-remote —— 把任意 SSH 机器变成真正的 DSH 工作区](https://raw.githubusercontent.com/flymysql/dsh-remote/main/docs/cover.png)
 
@@ -67,13 +67,18 @@ DSH 的 Web 界面刻意只监听 `127.0.0.1`（CLI 为安全拒绝 `--host 0.0.
 Agent diff 兼容性：DSH 0.2.0-rc.2 的 PTC 宿主不持久化 `presentationMeta`，成功编辑仍显示替换片段，不标为完整的已应用 diff。0.2.0 原生调用以及 0.2.1/0.2.2 的原生调用、PTC 支持完整 diff。
 
 - **IDE 模式**：远程会话可切换为左侧文件树、中间原生编辑区、右侧原生会话的布局，支持调整栏宽；窄屏通过文件、编辑器、会话切换。切回普通模式时保留会话、任务和未保存编辑；缺少所需原生接口的宿主会提示返回普通模式。
+- **记住侧栏宽度** 在 IDE 模式下拖动两条分隔线，或聚焦分隔线后用左右方向键调整。刷新页面或切换会话后，同一浏览器配置会恢复上次的宽度。双击分隔线或按 Home 可重置该侧。普通模式的右侧栏由 DSH 各标签页共享，请拖动右侧栏左边缘调整。
 - **文件与会话一起工作**：原生文件树直接读取当前会话绑定的远端目录，文件在标签页中打开，支持代码高亮、文件内查找、行号定位、编辑和保存；无需先把项目同步到本地镜像。
+- **引用代码到对话**：在远程文件编辑器（编辑态或只读代码视图）中选中代码，会浮出「引用到对话」按钮；点击后把所选文本连同文件路径、起止行号和代码围栏作为一条引用加入当前会话的输入框，不自动发送。
 - **下载到本机**：文件树行尾按钮、右键菜单和文件标签页的工具栏都能把文件直接保存到运行浏览器的那台机器（`GET /dsh-remote/download`，按 1 MiB 分块流式返回，受 `maxFileBytes` 上限约束）；「下载到本地镜像」仍写到 DSH 主机，本地工作区的下载同样受会话根目录围栏约束。
+- **打开本地报告** 在 Windows 上运行 DSH 并连接 POSIX 工作区时，点击会话里的绝对路径（如 `D:/Reports/summary.md` 或 `\\server\share\summary.md`）可用 DSH 查看镜像外的本地文件。报告中的相对图片路径以报告所在目录为准。相对文件链接、镜像内路径和 `/home` 等远端路径仍读取远端文件。连接 Windows 远端时，盘符路径仍表示远端文件。
 - **递归搜索远端项目**：搜索文件与目录名称、仅文件、仅目录，或文件内容。输入后立即显示准备状态，默认只保留状态、结果与扫描摘要，可停止和重新搜索；展开「扫描详情」查看目录、文件、耗时与跳过项。结果支持展开目标目录，或打开内容匹配的对应行；默认跳过依赖、构建目录和配置的忽略项，展开「搜索选项」可切换包含忽略目录、区分大小写。达到数量或时间上限会提示部分结果。
 - **多 checkout 与提交图（#353）**：Git 页签可切换主仓库、其全部 worktree，以及工作区子目录里的独立克隆；每个 checkout 的工作区/暂存 diff 和提交图都随选择更新，按 common-dir 识别共享对象库。提交图按 parents 计算 lane 并绘制合并边，不依赖镜像中的 `.git`，全程只读，不提交或修改暂存区。
+- **IDE 文件树切换 worktree**：文件树顶部提供与 Git 页签同款的 checkout 列表（主仓库、其 worktree 及工作区子目录里的独立克隆）。切换会改变文件树与相对文件链接解析所用的根目录，并在当前页面按会话记住选择；不会改变会话的工作目录、镜像绑定或 `rw_*` 工具的目标。本地工作区只列出仍在工作区根目录内的 checkout。
+- **提交历史与单提交详情**：Git 页签在原有「提交图」之外新增「提交历史」视图（提交图仍保留为独立开关，其 lane 布局也一并修正）：按拓扑顺序列出提交并画出连续的 lane（合并与分叉的边正好落在目标节点上，长标题不会再被 SVG 裁掉）。点击某条提交会读取它的作者、时间、消息和相对第一父提交的改动；改动按文件分块显示，带行号、增删行背景高亮、每文件 +/- 统计和宿主语法高亮；父提交可以继续点开，列表可「加载更多」。全部只读。
 - **保存时保护已有修改**：远程编辑使用内容 revision/hash 检测外部修改，包括时间戳未变的内容变化，冲突时保留草稿。CRLF 文件保存后保留换行格式；保存期间继续输入、切换文件或会话时，较早请求的响应不会清掉较新的输入。写入先落入相邻临时文件、复核后替换，这是乐观冲突检测，不是跨进程文件锁。
 - **看清 Agent 实际改动**：Agent 的远程写入、编辑与追加成功后，在工具卡中展示已应用的 diff、增删行数和路径；大文件、二进制或无法取得基线时说明预览范围。命令卡继续展示实际退出码、构建输出和可点击的编译诊断。
-- **回看一轮远程修改（#403）** 在 DSH 0.3.0-rc.3 上，轮末的「已编辑 N 个远程文件」卡片汇总成功的写入、编辑和追加。展开可查看每次差异，点击文件名可打开该会话的远端文件。同一文件只计一次，增删行数按操作累计。缺少完整差异时会提示统计不完整。宿主没有提供轮末接口或改动记录时，仍可查看原有的工具卡。
+- **回看一轮远程修改（#403）** 在 DSH 0.3.0-rc.3 和 0.3.0-rc.4 上，轮末的「已编辑 N 个远程文件」卡片汇总成功的写入、编辑和追加。展开可查看每次差异，点击文件名可打开该会话的远端文件。同一文件只计一次，增删行数按操作累计。缺少完整差异时会提示统计不完整。宿主没有提供轮末接口或改动记录时，仍可查看原有的工具卡。
 
 DSH 0.2.0-rc.2 的 PTC 子调用不保存展示元数据，编辑卡仅显示请求的替换片段，不标记已应用 diff；已验收的 0.2.0 原生调用及 0.2.1-rc.5 / 0.2.2-rc.1 原生与 PTC 调用支持完整改动展示。
 - **目录选择与终端细节**：浏览目录时列表占据弹窗主要区域，固定路径和操作栏，支持键盘进入、返回与取消；640px 高窗口能看到 8 行目录。远程终端以轻量的 DSH 像素鱼欢迎图替代重复的连接说明，随后交给真实 SSH shell。
@@ -86,7 +91,9 @@ DSH 0.2.0-rc.2 的 PTC 子调用不保存展示元数据，编辑卡仅显示请
 
 <img src="https://raw.githubusercontent.com/flymysql/dsh-remote/main/docs/shots/workbench-search-results.png" alt="远程工作区递归名称搜索结果，包含嵌套目录和文件" width="675"/>
 
-**远端 Git** —— 分开查看工作区与已暂存改动，并从 diff 定位源码：
+**远端 Git** 分开显示工作区与已暂存改动。点击差异中的行号可以打开对应源码。
+
+Git 页签可见时，每 15 秒以及窗口重新获得焦点时检查一次。没有变化时保留当前差异和滚动位置。超过 192 KiB 的工作区文件只检查文件元数据。如果修改前后元数据相同，或文件信息不可用，点击**刷新**可以强制重新读取差异。
 
 <img src="https://raw.githubusercontent.com/flymysql/dsh-remote/main/docs/shots/workbench-git.png" alt="只读远端 Git 改动与工作区 diff" width="675"/>
 
@@ -124,23 +131,31 @@ DSH 0.2.0-rc.2 的 PTC 子调用不保存展示元数据，编辑卡仅显示请
 
 ### DSH 版本兼容性
 
-本插件支持 **0.4.0 之前的全部 DSH 版本**：自 `0.1.0-rc.6` 起的 0.1／0.2 存量线、`0.2.3-alpha.4`、`0.3.0-rc.1`…`0.3.0-rc.4`，以及后续的 0.3.x 补丁版本。DSH 在加载前检查版本要求。版本不匹配时会跳过整个插件，设置面板和 `rw_*` 工具都不会出现。日志中会出现类似提示。
+本 fork 支持 **0.4.0 之前的全部 DSH 版本**（自 `0.1.0-rc.6` 起，声明为 `>=0.1.0-rc.6 <0.4.0-0`）：0.1／0.2 存量线、`0.2.3-alpha.4`、`0.3.0-rc.1`… 以及后续 0.3.x 补丁版本；另支持已验证的 **0.4.0-alpha.1**、**0.4.0-alpha.2**、**0.4.0-alpha.3** 和 **0.4.0-rc.1**。**DSH 0.4.0-rc.1、0.4.0-alpha.3 和 0.4.0-alpha.2** 需要 dsh-remote 2.2.1 或明确支持对应宿主的后续版本（[#664](https://github.com/flymysql/dsh-remote/issues/664)）。如果插件市场选中了 2.2.0，请在「添加插件」中输入 `dsh-remote@2.6.0`。Web 用户可在本机运行 `dsh plugin --profile web add --save-exact dsh-remote@2.6.0`。安装后重启 DSH 并刷新页面。对 0.4.0-alpha.1 的支持始于 2.2.0。
+
+2.2.1 适配了 DSH 新的工作区根目录列表。即使工作区包含多个目录，内置文件浏览器也能从对应的远端读取文件。显式指定主机 ID 的请求仍由 DSH 处理。编辑工作区时可以选择远程目录，会话的「环境」栏会显示绑定的 SSH 主机和目录。
+
+**DSH 0.3.0-rc.4 拒绝安装 2.0.0（[#461](https://github.com/flymysql/dsh-remote/issues/461)）**。桌面端打开「插件 → 添加插件」，输入 `dsh-remote@2.6.0`。Web 端运行 `dsh plugin --profile web add --save-exact dsh-remote@2.6.0`。安装后重启 DSH。2.0.1 已支持 rc.4，无需关闭版本检查。
+
+**DSH 0.3.0-rc.3 提示 1.6.11 不兼容（[#453](https://github.com/flymysql/dsh-remote/issues/453)）**。pnpm 默认有 [24 小时的发布等待期](https://pnpm.io/settings/dependency-resolution#minimumreleaseage)。在此期间，只填包名或加 `@latest` 都可能选到旧版。用 `dsh-remote@2` 将范围限定在 2.x，或在「添加插件」的「包名或地址」中指定 `dsh-remote@2.0.0`。`dsh-remote@1.6.12` 也支持 rc.3，但默认开启的插件自动更新可能将其升级到 2.x。若环境严格执行等待期，请等所选版本满足要求后重试，无需关闭兼容性检查。
+
+DSH 在加载前检查版本要求。版本不匹配时会跳过整个插件，设置面板和 `rw_*` 工具都不会出现。日志中会出现类似提示。
 
 ```
 dsh: skipping profile bundle "dsh-remote": Error: Plugin dsh-remote@… is incompatible …
 ```
 
-caret 在 `0.x` 上会锁死小版本线（`^0.1.x` 容不下 `0.2.x`，反之亦然），所以自 **0.8.29** 起改为跨线区间。当前只声明一条区间 `>=0.1.0-rc.6 <0.4.0-0`（`engines.dsh` 与各 `@deepseek-ai/dsh*` peer 一致）：上界写成 `<0.4.0-0` 而不是 `<0.4.0`，是为了把 0.4.0 的所有预发布版本（`0.4.0-0`、`0.4.0-alpha.1` 等）也挡在外面，加载器因此接受 0.1／0.2／0.3 三线及其全部 alpha/rc，直到 0.4.0 之前。加载器优先读取顶层 `engines.dsh` 且按 `includePrerelease` 匹配，普通 npm peer 解析使用默认 semver 规则；稳定版被两者同时覆盖，预发布版由加载器规则覆盖。**低于 0.8.29 请在升级 DSH 前先升级本插件**。
+caret 在 `0.x` 上会锁死小版本线（`^0.1.x` 容不下 `0.2.x`，反之亦然），所以自 **0.8.29** 起改为跨线区间。本 fork 为 `engines.dsh` 与各 `@deepseek-ai/dsh*` peer 声明 `>=0.1.0-rc.6 <0.4.0-0`，并额外列出已验证的 `0.4.0-alpha.1`、`0.4.0-alpha.2`、`0.4.0-alpha.3` 和 `0.4.0-rc.1`。上界写成 `<0.4.0-0` 而不是 `<0.4.0`，是为了把未验证的 0.4.0 预发布版本挡在外面，同时让加载器接受 0.1／0.2／0.3 三线及其全部 alpha/rc。加载器优先读取顶层 `engines.dsh` 且按 `includePrerelease` 匹配，普通 npm peer 解析使用默认 semver 规则；稳定版被两者同时覆盖，预发布版由加载器规则覆盖。**低于 0.8.29 请在升级 DSH 前先升级本插件**。
 
 ### 官方 SSH Environment 共存
 
 默认执行仍是现有的 `rw_*` / dsh-remote，不自动迁移工作区。需要官方后端时：
 
-1. 在同一 Web profile 启用官方执行主机的客户端 bundle（0.3.0-rc.1 及之后、含 0.3.0-rc.4 为 `@deepseek-ai/dsh-client-ui-exec-host`，0.2.3-alpha.4 为 `@deepseek-ai/dsh-client-ui-environment`），让工作区所用 SSH config 的具体 `Host` 别名注册为执行主机。普通本地工作区独立使用官方执行主机不需要本插件。
-2. 通过**同一个别名**创建 dsh-remote 镜像并在此镜像中打开会话，点击会话头部的「改用官方 SSH」，或调用 `rw_environment(action="official")`。插件先校验别名、官方 handle 与规范化目录，再由 `ctx.toolExecHosts.set()`（旧线回退 `ctx.toolEnvironments`）记录选择。字面量连接、无法匹配的目录及 Windows/其他连接类型继续使用原路径。
+1. 在同一 Web profile 启用官方执行主机的客户端 bundle（上面列出的 0.3.0 和 0.4.0 预发布版为 `@deepseek-ai/dsh-client-ui-exec-host`，0.2.3-alpha.4 为 `@deepseek-ai/dsh-client-ui-environment`），让工作区所用 SSH config 的具体 `Host` 别名注册为执行主机。普通本地工作区独立使用官方执行主机不需要本插件。
+2. 通过**同一个别名**创建 dsh-remote 镜像并在此镜像中打开会话，点击会话头部的「改用官方 SSH」，或调用 `rw_environment(action="official")`。插件先校验别名、官方 handle 与规范化目录，再通过宿主服务记录选择。上述 0.4.0 预发布版使用 `execHostPolicy` 和 `execHosts`，0.3.0 RC 使用 `toolExecHosts`，0.2.3-alpha.4 使用 `toolEnvironments`。字面量连接、无法匹配的目录及 Windows/其他连接类型继续使用原路径。
 3. 使用内置 `read` / `write` / `edit` / `grep` / `glob` / `bash` 读取、修改、编译和运行。native schema、PTC SDK 与 dispatch 会隐藏旧 `rw_*`，仅保留独立的 `rw_environment` 状态/切换入口，避免经插件 SSH 绕过官方权限。头部会显示当前后端，点击「切回 dsh-remote」可显式恢复。
 
-文件树、编辑器、Git diff 和终端继续使用原工作区绑定；只有 Agent 工具执行环境改变。远端需 POSIX shell、受支持的 Node（`^24.22.3 || >=26.13.1`）及已信任或固定的 host key。受限模式的 Shell 还需要官方支持的沙箱 runner（Linux 通常为 bubblewrap）；缺失时官方会报错，不会回退到插件 SSH。当前已在 0.2.3-alpha.4、0.3.0-rc.1、0.3.0-rc.2 和 0.3.0-rc.3 上验证同一 SSH config 别名的场景；0.3.0-rc.4 已通过加载闸门，但官方共存路径尚未单独验收。
+文件树、编辑器、Git diff 和终端继续使用原工作区绑定；只有 Agent 工具执行环境改变。远端需 POSIX shell、受支持的 Node（`^24.22.3 || >=26.13.1`）及已信任或固定的 host key。受限模式的 Shell 还需要官方支持的沙箱 runner（Linux 通常为 bubblewrap）；缺失时官方会报错，不会回退到插件 SSH。0.4.0 的共存测试覆盖 alpha.1、alpha.2、alpha.3 和 rc.1，使用相同的 SSH config 别名。
 
 ### 官方 Desktop 兼容适配（实验性）
 
@@ -150,12 +165,12 @@ caret 在 `0.x` 上会锁死小版本线（`^0.1.x` 容不下 `0.2.x`，反之�
 - 经 `sidebarRightTabs` 提供原生「远程文件」入口，不把远端路径传给本地预览器。
 - `dsh-better-sidebar` 不再内置；官方 Desktop 用原生右侧栏，不需要它。
 
-已验证 Host 启动、IPC 请求、真实 SSH 的只读连接/列目录/读文件，以及双机会话路由（侧栏 `/ls` `/read` `/write` `/fs` 带 `sessionId` 时按会话选机）。原生文件 tab 的完整 GUI、失败/取消交互、非 macOS 宿主仍属实验性。Desktop 安装器可能需为 `ssh2` / `cpu-features` 可选构建脚本配置策略。
+已验证 Host 启动、IPC、SSH 只读访问和双机会话路由。macOS arm64 还使用已验签的官方 Desktop 0.4.0-rc.1 与插件 2.3.0，在全新配置中验证 SSH 目录选择、IDE 保存远端文件、打开预览和协作页、查看 Git 状态。桌面端使用本地测试模型，真实模型在 Web 端单独验收。失败和取消交互、其他操作系统的桌面端仍属实验性。Windows 终端分栏拖动问题见 [#503](https://github.com/flymysql/dsh-remote/discussions/503)。
 
 ### 已发布的 Web bundle
 
 ```bash
-dsh plugin add dsh-remote
+dsh plugin --profile web add dsh-remote@2
 ```
 
 插件只安装并挂载自身。DSH Web 的原生侧栏支持远程文件浏览、编辑和终端；[dsh-better-sidebar](https://www.npmjs.com/package/dsh-better-sidebar) 为可选集成，无需安装即可使用工作区与 Agent 工具。
@@ -267,9 +282,9 @@ DSH 的 `dsh` 可能不在某些 shell 的 PATH（比如 Windows PowerShell 里�
 
 ```bash
 # 安装（从 npm 拉到 profile）
-dsh plugin --profile web add dsh-remote
+dsh plugin --profile web add dsh-remote@2
 # 同一效果：当 `dsh` 不在 PATH 时用 npx
-npx --yes @deepseek-ai/dsh plugin --profile web add dsh-remote
+npx --yes @deepseek-ai/dsh plugin --profile web add dsh-remote@2
 
 # 确认已装
 dsh plugin --profile web list
@@ -370,7 +385,7 @@ scripts/dev-run.sh --status    # 是否在运行
 - **远程终端还要输密码吗？** —— 不用：存过的密码由本机凭据桥自动应答（0.8.81+）；OTP 动态码除外。
 - **远程会话的终端开箱即在远端** —— shell 菜单的 remote ssh 是默认终端（0.8.75+，
   `remoteTerminalDefault: false` 可关）。
-- **主机指纹变了** —— `/remote forget-key`（或设置页 → 机器 → 重新信任）。
+- **主机指纹变了** —— `/remote forget-key`（或设置页 → 机器 → 重新信任）。使用 `openssh` 时，请先向主机管理员核实指纹。只要 `<DSH_HOME>/remote-workspaces/known_hosts` 仍存在，它和 `~/.ssh/known_hosts` 就会替代自定义的 `UserKnownHostsFile`。两处的普通密钥均可能被接受，请同时检查是否有过期记录。确认所需密钥已迁入 SSH 配置指定的文件后，将旧文件移出原路径即可恢复 SSH 的文件选择。
 - **连接报「认证失败」** —— 检查用户名/密码/私钥路径；加密私钥要填 Passphrase；OTP 勾选 keyboard-interactive。
 - **连不上内网机器** —— 填「跳板机」主机（可把跳板机本身先配成一台机器）；多级链路也支持。
 - **想拿容器当工作空间** —— 可以，按容器有没有暴露端口二选一，详见排障手册。
